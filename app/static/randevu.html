@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Randevum</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="/static/ikon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header><h1>Randevum</h1></header>
+  <main>
+    <p id="status" class="card" role="status">Yükleniyor…</p>
+    <section id="detail" class="card" hidden>
+      <p><span id="state" class="tag"></span></p>
+      <p id="when" class="big"></p>
+      <p id="what"></p>
+      <p id="error" class="error" role="alert"></p>
+      <button id="cancel" type="button" class="danger wide" hidden>Randevuyu iptal et</button>
+    </section>
+    <p><a class="button wide" href="/">Ana sayfa</a></p>
+  </main>
+  <script type="module" src="/static/randevu.js"></script>
+</body>
+</html>

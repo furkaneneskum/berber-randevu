@@ -1,0 +1,251 @@
+import sqlite3
+import threading
+from datetime import timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import config, security
+from app.db import connect
+from app.main import app
+
+from .conftest import HEADERS, NOW, setup_body
+
+TODAY = NOW.date().isoformat()
+
+
+def book(client, start=540, phone="0533 111 22 33", day=TODAY, service=1, barber=1):
+    return client.post("/api/appointments", json={
+        "service_id": service, "barber_id": barber, "day": day,
+        "start_min": start, "name": "Mehmet", "phone": phone})
+
+
+def slot_starts(client, day=TODAY, service=1):
+    r = client.get("/api/slots", params={"service_id": service, "barber_id": 1, "day": day})
+    return [s["start_min"] for s in r.json()["slots"]]
+
+
+# ---------- kurulum ve giriş ----------
+def test_kurulumdan_once_dukkan_hazir_degil(client):
+    assert client.get("/api/shop").json() == {"ready": False}
+    assert client.get("/api/panel/state").json() == {"setup_needed": True, "logged_in": False}
+
+
+def test_yanlis_kurulum_kodu_reddedilir(client, creds):
+    body = setup_body(creds) | {"code": "yanlis"}
+    assert client.post("/api/panel/setup", json=body).status_code == 403
+    assert client.get("/api/panel/state").json()["setup_needed"]
+
+
+def test_kurulum_yalnizca_bir_kez(admin, creds):
+    assert admin.post("/api/panel/setup", json=setup_body(creds)).status_code == 409
+
+
+def test_parola_duz_yazi_saklanmaz(admin, creds):
+    stored = connect().execute("SELECT password_hash FROM admin").fetchone()[0]
+    assert creds["password"] not in stored
+    assert security.verify_password(creds["password"], stored)
+    assert not security.verify_password(creds["password"] + "x", stored)
+
+
+def test_cerez_guvenli_bayraklarla_gelir(client, creds):
+    cookie = client.post("/api/panel/setup", json=setup_body(creds)).headers["set-cookie"].lower()
+    assert "httponly" in cookie and "secure" in cookie and "samesite=strict" in cookie
+
+
+def test_kisa_parola_reddedilir_ve_geri_yansitilmaz(client, creds):
+    r = client.post("/api/panel/setup", json=setup_body(creds | {"password": "kisa123"}))
+    assert r.status_code == 422
+    assert "kisa123" not in r.text
+
+
+def test_cikis_sonrasi_eski_cerez_gecersiz(admin):
+    old = admin.cookies.get("oturum")
+    assert admin.post("/api/panel/logout").status_code == 200
+    admin.cookies.set("oturum", old)
+    assert admin.get("/api/panel/settings").status_code == 401
+
+
+def test_giris_denemeleri_sinirli(admin, creds):
+    admin.cookies.clear()
+    wrong = creds | {"password": "yanlis-parola-1"}
+    codes = [admin.post("/api/panel/login", json=wrong).status_code for _ in range(6)]
+    assert codes == [401] * 5 + [429]
+    # Sınır dolunca doğru parola da beklemek zorunda
+    assert admin.post("/api/panel/login", json=creds).status_code == 429
+
+
+def test_dogru_giris_sayaci_sifirlar(admin, creds):
+    wrong = creds | {"password": "yanlis-parola-1"}
+    for _ in range(4):
+        admin.post("/api/panel/login", json=wrong)
+    assert admin.post("/api/panel/login", json=creds).status_code == 200
+    assert admin.post("/api/panel/login", json=wrong).status_code == 401
+
+
+def test_panel_adresleri_giris_ister(admin):
+    admin.cookies.clear()
+    assert admin.get("/api/panel/settings").status_code == 401
+    assert admin.get("/api/panel/appointments", params={"day": TODAY}).status_code == 401
+    assert admin.post("/api/panel/barbers", json={"name": "Veli"}).status_code == 401
+    assert admin.delete("/api/panel/services/1").status_code == 401
+
+
+def test_parola_degisince_eski_parola_calismaz(admin, creds):
+    new = creds["password"] + "-yeni"
+    assert admin.post("/api/panel/password", json={"current": "hatali-parola", "new": new}).status_code == 403
+    assert admin.post("/api/panel/password", json={"current": creds["password"], "new": new}).status_code == 200
+    assert admin.get("/api/panel/settings").status_code == 200
+    assert admin.post("/api/panel/login", json=creds).status_code == 401
+    assert admin.post("/api/panel/login", json=creds | {"password": new}).status_code == 200
+
+
+def test_baslik_olmadan_veri_degistirilemez(admin):
+    bare = TestClient(app, base_url="https://testserver")
+    bare.cookies = admin.cookies
+    assert bare.post("/api/panel/barbers", json={"name": "Veli"}).status_code == 403
+
+
+def test_guvenlik_basliklari(client):
+    headers = client.get("/").headers
+    assert "default-src 'self'" in headers["content-security-policy"]
+    assert headers["x-frame-options"] == "DENY"
+    assert client.get("/docs").status_code == 404
+
+
+def test_sayfalar_ve_dosyalar_acilir(client):
+    for path in ["/", "/panel", "/randevu", "/saglik", "/static/style.css",
+                 "/static/ortak.js", "/static/musteri.js", "/static/panel.js", "/static/randevu.js"]:
+        assert client.get(path).status_code == 200, path
+
+
+# ---------- randevu ----------
+def test_randevu_al_saat_dolsun_panelde_gorunsun(admin):
+    assert 540 in slot_starts(admin)
+    assert book(admin).status_code == 201
+    assert 540 not in slot_starts(admin) and 555 not in slot_starts(admin)
+    assert 570 in slot_starts(admin)
+    [item] = admin.get("/api/panel/appointments", params={"day": TODAY}).json()["items"]
+    assert (item["time"], item["end"], item["phone"]) == ("09:00", "09:30", "05331112233")
+
+
+def test_cakisan_randevu_reddedilir(admin):
+    assert book(admin).status_code == 201
+    assert book(admin, start=555, phone="05332223344").status_code == 409
+
+
+def test_veritabani_da_cakismayi_reddeder(admin):
+    book(admin)
+    with pytest.raises(sqlite3.IntegrityError, match="overlap"):
+        connect().execute(
+            "INSERT INTO appointments (barber_id, service_id, service_name, price, day, start_min, end_min,"
+            " customer_name, customer_phone, token_hash, created_at)"
+            " VALUES (1, 1, 'x', 1, ?, 550, 580, 'x', 'x', 'baska', 'x')", (TODAY,))
+
+
+def test_ayni_anda_iki_istek_tek_randevu(admin):
+    results = []
+    def go(phone):
+        with TestClient(app, base_url="https://testserver", headers=HEADERS) as c:
+            results.append(book(c, phone=phone).status_code)
+    threads = [threading.Thread(target=go, args=(f"0533000000{i}",)) for i in range(5)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert sorted(results) == [201, 409, 409, 409, 409]
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"start": 500},                                              # açılmadan önce
+    {"start": 1125},                                             # kapanışı aşıyor
+    {"start": 547},                                              # 15 dakikaya uymuyor
+    {"day": (NOW.date() - timedelta(days=1)).isoformat()},       # geçmiş
+    {"day": (NOW.date() + timedelta(days=6)).isoformat()},       # pazar
+    {"day": (NOW.date() + timedelta(days=30)).isoformat()},      # çok ileri
+])
+def test_gecersiz_saat_reddedilir(admin, kwargs):
+    assert book(admin, **kwargs).status_code == 409
+
+
+def test_gecersiz_telefon(admin):
+    assert book(admin, phone="abc").status_code == 422
+
+
+def test_telefon_basina_iki_randevu_farkli_yazim_ayni_numara(admin):
+    assert book(admin, start=540, phone="0533 111 22 33").status_code == 201
+    assert book(admin, start=600, phone="+90 533 111 22 33").status_code == 201
+    assert book(admin, start=660, phone="5331112233").status_code == 409
+
+
+def test_adresten_cok_randevu_sinirlanir(admin):
+    codes = [book(admin, start=540 + 30 * i, phone=f"0533999000{i}").status_code for i in range(9)]
+    assert codes == [201] * 8 + [429]
+
+
+def test_musteri_gorur_ve_iptal_eder(admin):
+    token = book(admin).json()["token"]
+    seen = admin.post("/api/appointments/view", json={"token": token}).json()
+    assert seen["status"] == "aktif" and seen["can_cancel"] and seen["time"] == "09:00"
+    assert admin.post("/api/appointments/cancel", json={"token": token}).status_code == 200
+    assert admin.post("/api/appointments/cancel", json={"token": token}).status_code == 409
+    assert 540 in slot_starts(admin)
+
+
+def test_yanlis_anahtarla_randevu_gorulmez(admin):
+    book(admin)
+    assert admin.post("/api/appointments/view", json={"token": "x" * 32}).status_code == 404
+
+
+def test_gecmis_randevu_iptal_edilemez(admin, monkeypatch):
+    token = book(admin).json()["token"]
+    monkeypatch.setattr(config, "now", lambda: NOW + timedelta(hours=5))
+    assert admin.post("/api/appointments/cancel", json={"token": token}).status_code == 409
+
+
+def test_durum_bir_kez_degisir(admin):
+    book(admin)
+    url = "/api/panel/appointments/1/status"
+    assert admin.post(url, json={"status": "geldi"}).status_code == 200
+    assert admin.post(url, json={"status": "iptal"}).status_code == 409
+    assert admin.post(url, json={"status": "aktif"}).status_code == 422
+
+
+# ---------- ayarlar ----------
+def test_hizmet_ekle_degistir_sil(admin):
+    assert admin.post("/api/panel/services", json={"name": "Yıkama", "minutes": 15, "price": 50}).status_code == 201
+    assert admin.put("/api/panel/services/4", json={"name": "Fön", "minutes": 20, "price": 80}).status_code == 200
+    assert "Fön" in [s["name"] for s in admin.get("/api/shop").json()["services"]]
+    assert admin.delete("/api/panel/services/4").status_code == 200
+    assert len(admin.get("/api/shop").json()["services"]) == 3
+
+
+def test_son_usta_ve_randevulu_usta_silinemez(admin):
+    assert admin.delete("/api/panel/barbers/1").status_code == 409
+    admin.post("/api/panel/barbers", json={"name": "Veli"})
+    book(admin, barber=2)
+    assert admin.delete("/api/panel/barbers/2").status_code == 409
+    assert admin.delete("/api/panel/barbers/1").status_code == 200
+
+
+def test_saatleri_degistir(admin):
+    days = [{"weekday": d, "is_open": d == 0, "open_min": 600, "close_min": 720} for d in range(7)]
+    assert admin.put("/api/panel/hours", json={"days": days}).status_code == 200
+    assert slot_starts(admin) == [600, 615, 630, 645, 660, 675, 690]
+    days[0]["close_min"] = 500
+    assert admin.put("/api/panel/hours", json={"days": days}).status_code == 422
+
+
+def test_dukkan_bilgisi(admin):
+    assert admin.put("/api/panel/shop", json={"name": "Yeni Ad", "phone": "0392 000 00 00"}).status_code == 200
+    assert admin.get("/api/shop").json()["name"] == "Yeni Ad"
+    assert admin.put("/api/panel/shop", json={"name": "Yeni Ad", "phone": "<script>"}).status_code == 422
+
+
+def test_vekil_sunucu_arkasinda_gercek_adres_kullanilir(admin, creds, monkeypatch):
+    monkeypatch.setenv("TRUST_PROXY", "1")
+    wrong = creds | {"password": "yanlis-parola-1"}
+    for _ in range(5):
+        admin.post("/api/panel/login", json=wrong, headers={"X-Real-IP": "203.0.113.1"})
+    assert admin.post("/api/panel/login", json=wrong, headers={"X-Real-IP": "203.0.113.1"}).status_code == 429
+    assert admin.post("/api/panel/login", json=creds, headers={"X-Real-IP": "203.0.113.2"}).status_code == 200

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dükkân Paneli</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="/static/ikon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header><h1>Dükkân Paneli</h1></header>
+  <main>
+    <p id="message" class="card" role="status" hidden></p>
+
+    <form id="setup" class="card" hidden>
+      <h2>İlk kurulum</h2>
+      <p class="muted">Bir kere yapılır. Kurulum kodu, sunucunun ayarlarında veya kayıtlarında yazar.</p>
+      <label for="s-code">Kurulum kodu</label><input id="s-code" name="code" required autocomplete="off">
+      <label for="s-shop">Dükkânın adı</label><input id="s-shop" name="shop_name" required minlength="2" maxlength="60">
+      <label for="s-barber">Ustanın adı</label><input id="s-barber" name="barber_name" required minlength="2" maxlength="40">
+      <label for="s-user">Kullanıcı adı</label><input id="s-user" name="username" required minlength="3" maxlength="40" autocomplete="username">
+      <label for="s-pass">Parola (en az 10 karakter)</label><input id="s-pass" name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password">
+      <button class="primary wide">Kurulumu bitir</button>
+    </form>
+
+    <form id="login" class="card" hidden>
+      <h2>Giriş</h2>
+      <label for="l-user">Kullanıcı adı</label><input id="l-user" name="username" required autocomplete="username">
+      <label for="l-pass">Parola</label><input id="l-pass" name="password" type="password" required autocomplete="current-password">
+      <button class="primary wide">Giriş yap</button>
+    </form>
+
+    <div id="app" hidden>
+      <nav class="tabs">
+        <button type="button" id="tab-list" aria-pressed="true">Randevular</button>
+        <button type="button" id="tab-settings" aria-pressed="false">Ayarlar</button>
+        <button type="button" id="logout">Çıkış</button>
+      </nav>
+
+      <section id="view-list">
+        <div class="card">
+          <div class="row">
+            <button type="button" id="prev">‹ Önceki gün</button>
+            <button type="button" id="today">Bugün</button>
+            <button type="button" id="next">Sonraki gün ›</button>
+          </div>
+          <label for="day">Gün</label><input type="date" id="day">
+        </div>
+        <div class="card"><h2 id="day-title"></h2><div id="appointments"></div></div>
+      </section>
+
+      <section id="view-settings" hidden>
+        <form id="shop" class="card">
+          <h2>Dükkân bilgisi</h2>
+          <label for="p-name">Ad</label><input id="p-name" name="name" required minlength="2" maxlength="60">
+          <label for="p-phone">Telefon (müşteriler görür)</label><input id="p-phone" name="phone" type="tel" maxlength="25">
+          <button class="primary wide">Kaydet</button>
+        </form>
+        <div class="card">
+          <h2>Hizmetler</h2>
+          <div id="services"></div>
+          <form id="add-service" class="item">
+            <h3>Yeni hizmet</h3>
+            <label for="n-name">Ad</label><input id="n-name" name="name" required minlength="2" maxlength="60">
+            <div class="row">
+              <div><label for="n-min">Süre (dakika)</label><input id="n-min" name="minutes" type="number" required min="5" max="240" value="30"></div>
+              <div><label for="n-price">Ücret (TL)</label><input id="n-price" name="price" type="number" required min="0" max="100000"></div>
+            </div>
+            <button class="wide">Hizmet ekle</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Ustalar</h2>
+          <div id="barbers"></div>
+          <form id="add-barber" class="item">
+            <label for="b-name">Yeni ustanın adı</label><input id="b-name" name="name" required minlength="2" maxlength="40">
+            <button class="wide">Usta ekle</button>
+          </form>
+        </div>
+        <form id="hours" class="card">
+          <h2>Çalışma saatleri</h2>
+          <div id="hour-rows"></div>
+          <button class="primary wide">Saatleri kaydet</button>
+        </form>
+        <form id="password" class="card">
+          <h2>Parola değiştir</h2>
+          <label for="c-old">Şimdiki parola</label><input id="c-old" name="current" type="password" required autocomplete="current-password">
+          <label for="c-new">Yeni parola (en az 10 karakter)</label><input id="c-new" name="new" type="password" required minlength="10" maxlength="128" autocomplete="new-password">
+          <button class="wide">Parolayı değiştir</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <footer><a href="/">Müşteri sayfası</a></footer>
+  <script type="module" src="/static/panel.js"></script>
+</body>
+</html>
