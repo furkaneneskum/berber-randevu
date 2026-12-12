@@ -4,6 +4,8 @@ Küçük bir berber veya kuaför dükkânı için randevu sistemi. Müşteri tel
 
 Yazılım mühendisliği öğrencisi olarak backend konularını (veritabanı, API tasarımı, kimlik doğrulama) çalışmak için geliştirdim.
 
+**Canlı adres:** https://berber-randevu-production-0fd2cfc5.up.railway.app
+
 ## Ekran görüntüleri
 
 | Randevu alma | Onay | Randevum |
@@ -55,11 +57,11 @@ Tarayıcıda uçtan uca kontrol için `tests/browser_check.py` dosyasının baş
 
 ## Canlıya alma (Railway)
 
-1. Bu depodan yeni bir servis oluşturun.
+1. Bu depodan yeni bir servis oluşturun. Ayarlarda başlatma komutu `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, sağlık kontrolü yolu `/saglik` olsun.
 2. Servise `/data` yoluna bağlı bir disk (volume) ekleyin. Disk olmazsa randevular her yeni yüklemede silinir.
 3. Değişkenler: `DB_PATH=/data/randevu.db`, `TRUST_PROXY=1`, `SHOP_TZ=Asia/Nicosia`
 4. Ağ ayarlarından bir Railway adresi üretin.
-5. `/panel` adresini açın, kurulum kodunu servis kayıtlarından (logs) alın.
+5. `/panel` adresini açın, kurulum kodunu servis kayıtlarından (logs) alın. Uygulama her yeniden başladığında kod değişir; en son satırdaki geçerlidir.
 
 ## Bilinen sınırlar
 
