@@ -68,6 +68,16 @@ Tarayıcı hiçbir kuralın sahibi değildir. JavaScript yalnızca gösterir ve 
 
 **Framework'süz JavaScript.** Ekran az; React öğrenmeden önce tarayıcının kendisini anlamak için.
 
+## Canlıya alma nasıl yapıldı
+
+- **Railway:** GitHub'daki kodu alır, `requirements.txt` ile paketleri kurar, başlatma komutunu çalıştırır.
+- **Disk (volume) `/data`:** Sunucu her yüklemede sıfırdan kurulur. Veritabanı diskte durmasaydı randevular silinirdi.
+- **Ortam değişkenleri:** `DB_PATH`, `TRUST_PROXY`, `SHOP_TZ`. Aynı kod bilgisayarında ve sunucuda farklı ayarla çalışsın diye koda yazılmadı.
+- **`TRUST_PROXY=1`:** Sunucuda istekler önce Railway'in vekil sunucusuna gelir. Gerçek ziyaretçi adresi `X-Real-IP` başlığındadır; hız sınırı onu kullanır.
+- **`$PORT`:** Hangi kapıdan dinleneceğini Railway söyler.
+- **Sağlık kontrolü `/saglik`:** Yeni sürüm cevap vermezse yayına alınmaz.
+- **Otomatik yükleme kapalı:** Depo adresiyle bağlandı. `git push` yaptıktan sonra Railway'de elle güncellemen gerekir.
+
 ## 5. Kendini sına
 
 Cevaplayamadığın soru, o dosyaya dönmen gereken yer.
