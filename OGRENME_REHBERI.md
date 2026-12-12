@@ -29,6 +29,7 @@ Tarayıcı hiçbir kuralın sahibi değildir. JavaScript yalnızca gösterir ve 
 | 5 | `app/security.py` | Parola özeti, oturum, hız sınırı |
 | 6 | `app/panel.py` | Kurulum, giriş, yönetim API'si |
 | 7 | `app/main.py` | Parçaları birleştirir, güvenlik başlıkları |
+| 8 | `app/stats.py` | Ciro ve kesim istatistiği (saf Python) |
 | - | `app/config.py` | Ortam değişkenleri ve sabitler |
 | - | `app/setup_code.py`, `app/reset_password.py` | İlk kurulum kodu, parola sıfırlama |
 | - | `app/static/` | Arayüz: her sayfanın bir `.html` ve bir `.js` dosyası, ortak `ortak.js` ve `style.css` |
@@ -47,6 +48,10 @@ Tarayıcı hiçbir kuralın sahibi değildir. JavaScript yalnızca gösterir ve 
 **Çakışma kontrolü.** İki aralık `[a,b)` ve `[c,d)`, ancak `a < d` ve `c < b` ise çakışır. `slots.py` içinde bu tek satır var.
 
 **Yarış durumu (race condition).** İki kişi aynı anda aynı saate basarsa ikisi de "boş" görebilir. Çözüm: kontrol ve kayıt aynı işlemde, `BEGIN IMMEDIATE` ile. Yazma kilidi baştan alınır, ikinci istek bekler. Üstüne veritabanında bir tetikleyici (`no_overlap`) var: kodda hata olsa bile çakışan satır yazılamaz. Testi: `test_ayni_anda_iki_istek_tek_randevu`.
+
+**Ciro.** Ayrı bir "kasa" tablosu yok; randevulardan her seferinde hesaplanır, böylece iki yerde tutulan bilgi birbiriyle çelişmez. Yalnızca `geldi` sayılır: bekleyen ve gelmeyen müşteri para değildir. Randevusuz gelen müşteri bu hesaba girmez.
+
+**Takvim.** `GET /api/panel/calendar` yalnızca gün başına sayı ve toplam döner, ad ve telefon göndermez. "Gizlemek" arayüzde değil sunucuda yapılır: gönderilmeyen veri sızmaz. Üç ay sınırı da sunucuda kontrol edilir. `stats.shift_month`, Aralık'tan Ocak'a geçişi ay numarasına çevirerek çözer.
 
 **Parola.** Saklanan şey parola değil, `scrypt` özeti. Özet geri çevrilemez. Tuz (salt) aynı parolaların farklı görünmesini sağlar. scrypt bilerek yavaştır; tahmin saldırısı pahalı olur.
 

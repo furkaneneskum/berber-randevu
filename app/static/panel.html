@@ -33,6 +33,7 @@
     <div id="app" hidden>
       <nav class="tabs">
         <button type="button" id="tab-list" aria-pressed="true">Randevular</button>
+        <button type="button" id="tab-calendar" aria-pressed="false">Takvim</button>
         <button type="button" id="tab-settings" aria-pressed="false">Ayarlar</button>
         <button type="button" id="logout">Çıkış</button>
       </nav>
@@ -47,6 +48,20 @@
           <label for="day">Gün</label><input type="date" id="day">
         </div>
         <div class="card"><h2 id="day-title"></h2><div id="appointments"></div></div>
+        <div class="card"><h2>Günün cirosu</h2><div id="day-summary"></div></div>
+      </section>
+
+      <section id="view-calendar" hidden>
+        <div class="card">
+          <h2 id="month-title"></h2>
+          <div id="calendar" class="calendar"></div>
+          <p class="muted">Sayı, o günkü randevu adedidir. Ayrıntı için güne dokunun.</p>
+          <div class="row">
+            <button type="button" id="month-prev">‹ Önceki ay</button>
+            <button type="button" id="month-next">Sonraki ay ›</button>
+          </div>
+        </div>
+        <div class="card"><h2>Ayın cirosu ve kesimler</h2><div id="month-summary"></div></div>
       </section>
 
       <section id="view-settings" hidden>

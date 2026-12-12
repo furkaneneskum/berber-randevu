@@ -12,15 +12,17 @@ Yazılım mühendisliği öğrencisi olarak backend konularını (veritabanı, A
 |---|---|---|
 | <img src="docs/musteri.png" width="240" alt="Randevu alma ekranı"> | <img src="docs/onay.png" width="240" alt="Randevu onayı"> | <img src="docs/randevum.png" width="240" alt="Randevu görüntüleme ve iptal"> |
 
-| Günün randevuları | Ayarlar |
-|---|---|
-| <img src="docs/panel.png" width="240" alt="Dükkân paneli"> | <img src="docs/ayarlar.png" width="240" alt="Ayarlar"> |
+| Günün randevuları | Günün cirosu | Takvim | Ayarlar |
+|---|---|---|---|
+| <img src="docs/panel.png" width="200" alt="Dükkân paneli"> | <img src="docs/ciro.png" width="200" alt="Günlük ciro ve kesim istatistiği"> | <img src="docs/takvim.png" width="200" alt="Aylık takvim"> | <img src="docs/ayarlar.png" width="200" alt="Ayarlar"> |
 
 ## Özellikler
 
 - Hizmet, usta, gün ve saat seçerek randevu alma (14 gün ileriye kadar)
 - Kişiye özel bağlantıyla randevuyu görme ve iptal etme
 - Panel: günün randevuları, geldi / gelmedi / iptal, hizmet, usta ve çalışma saati ayarları
+- Günlük ve aylık ciro, hizmete göre kesim sayısı ("Geldi" işaretlenenlerden)
+- Sade aylık takvim: yalnızca randevu sayısı, geçen ay ile gelecek ay arası
 - Aynı ustaya üst üste randevu veritabanı seviyesinde engellenir
 - Parolalar scrypt ile özetlenir, giriş denemeleri sınırlıdır, ilk kurulum kodla korunur
 

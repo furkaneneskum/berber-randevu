@@ -5,7 +5,7 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
-from . import config, schemas, security, setup_code
+from . import config, schemas, security, setup_code, stats
 from .db import get_db, transaction
 from .slots import hhmm
 
@@ -107,7 +107,30 @@ def appointments(day: date, conn: sqlite3.Connection = Depends(get_db)):
         "id": r["id"], "time": hhmm(r["start_min"]), "end": hhmm(r["end_min"]),
         "name": r["customer_name"], "phone": r["customer_phone"], "service": r["service_name"],
         "price": r["price"], "barber": r["barber_name"], "status": r["status"],
-    } for r in rows], "today": config.now().date().isoformat()}
+    } for r in rows], "today": config.now().date().isoformat(), "summary": stats.summarize(rows)}
+
+
+@admin_only.get("/calendar")
+def calendar_month(month: str | None = None, conn: sqlite3.Connection = Depends(get_db)):
+    # Takvim bilerek kısıtlı: geçen ay, bu ay, gelecek ay; ad ve telefon gönderilmez.
+    today = config.now().date()
+    allowed = [stats.shift_month(today, offset) for offset in (-1, 0, 1)]
+    month = month or allowed[1]
+    if month not in allowed:
+        raise HTTPException(404, "Takvimde yalnızca geçen ay, bu ay ve gelecek ay görülebilir.")
+    rows = conn.execute(
+        "SELECT day, status, service_name, price FROM appointments "
+        "WHERE substr(day, 1, 7) = ? AND status <> 'iptal'", (month,)).fetchall()
+    counts: dict[str, int] = {}
+    for r in rows:
+        counts[r["day"]] = counts.get(r["day"], 0) + 1
+    position = allowed.index(month)
+    return {
+        "month": month, "today": today.isoformat(), "counts": counts,
+        "prev": allowed[position - 1] if position > 0 else None,
+        "next": allowed[position + 1] if position < 2 else None,
+        "summary": stats.summarize(rows),
+    }
 
 
 @admin_only.post("/appointments/{appointment_id}/status")

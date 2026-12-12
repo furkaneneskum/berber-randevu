@@ -249,3 +249,54 @@ def test_vekil_sunucu_arkasinda_gercek_adres_kullanilir(admin, creds, monkeypatc
         admin.post("/api/panel/login", json=wrong, headers={"X-Real-IP": "203.0.113.1"})
     assert admin.post("/api/panel/login", json=wrong, headers={"X-Real-IP": "203.0.113.1"}).status_code == 429
     assert admin.post("/api/panel/login", json=creds, headers={"X-Real-IP": "203.0.113.2"}).status_code == 200
+
+
+# ---------- ciro, istatistik, takvim ----------
+def mark(client, appointment_id, status):
+    return client.post(f"/api/panel/appointments/{appointment_id}/status", json={"status": status})
+
+
+def day_summary(client):
+    return client.get("/api/panel/appointments", params={"day": TODAY}).json()["summary"]
+
+
+def test_ciro_yalnizca_gelen_musteriden(admin):
+    book(admin, start=540, phone="05330000001", service=1)   # 300 TL
+    book(admin, start=600, phone="05330000002", service=1)   # 300 TL
+    book(admin, start=660, phone="05330000003", service=2)   # 150 TL
+    book(admin, start=720, phone="05330000004", service=3)   # 400 TL
+    assert day_summary(admin) == {"revenue": 0, "expected": 1150, "done": 0, "services": []}
+    mark(admin, 1, "geldi")
+    mark(admin, 2, "geldi")
+    mark(admin, 3, "gelmedi")
+    mark(admin, 4, "iptal")
+    assert day_summary(admin) == {
+        "revenue": 600, "expected": 0, "done": 2,
+        "services": [{"name": "Saç kesimi", "count": 2, "total": 600}]}
+
+
+def test_fiyat_degisince_gecmis_ciro_degismez(admin):
+    book(admin)
+    mark(admin, 1, "geldi")
+    admin.put("/api/panel/services/1", json={"name": "Saç kesimi", "minutes": 30, "price": 999})
+    assert day_summary(admin)["revenue"] == 300
+
+
+def test_takvim_sayilari_verir_kisisel_bilgi_vermez(admin):
+    book(admin, start=540, phone="05330000001")
+    book(admin, start=600, phone="05330000002")
+    mark(admin, 2, "iptal")
+    r = admin.get("/api/panel/calendar")
+    body = r.json()
+    assert body["month"] == "2026-12" and body["counts"] == {TODAY: 1}
+    assert (body["prev"], body["next"]) == ("2026-11", "2027-01")
+    assert "Mehmet" not in r.text and "0533" not in r.text
+
+
+def test_takvim_uc_ayla_sinirli_ve_giris_ister(admin):
+    assert admin.get("/api/panel/calendar", params={"month": "2026-11"}).json()["prev"] is None
+    assert admin.get("/api/panel/calendar", params={"month": "2027-01"}).json()["next"] is None
+    assert admin.get("/api/panel/calendar", params={"month": "2026-10"}).status_code == 404
+    assert admin.get("/api/panel/calendar", params={"month": "abc"}).status_code == 404
+    admin.cookies.clear()
+    assert admin.get("/api/panel/calendar").status_code == 401

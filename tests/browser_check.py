@@ -109,6 +109,17 @@ try:
     expect(active).to_have_count(4)
     for i, btn in enumerate(["Geldi", "Gelmedi", "İptal et"]):
         active.first.get_by_role("button", name=btn, exact=True).click(); expect(active).to_have_count(3 - i); ok(btn)
+    expect(owner.locator("#day-summary .revenue")).to_have_text("300 TL"); expect(owner.locator("#day-summary .stats tr")).to_have_count(1); ok("günün cirosu ve istatistik")
+    day = owner.locator("#day").input_value()
+    owner.get_by_role("button", name="Takvim").click()
+    cell = owner.locator(f'#calendar button[data-day="{day}"]')
+    expect(cell.locator("b")).to_have_text("3"); expect(owner.locator("#month-summary .revenue")).to_have_text("300 TL"); overflow(owner); ok("Takvim")
+    title = owner.locator("#month-title").inner_text()
+    owner.get_by_role("button", name="Sonraki ay").click(); expect(owner.locator("#month-title")).not_to_have_text(title); expect(owner.locator("#month-next")).to_be_disabled(); ok("Sonraki ay")
+    owner.get_by_role("button", name="Önceki ay").click(); expect(owner.locator("#month-title")).to_have_text(title)
+    owner.get_by_role("button", name="Önceki ay").click(); expect(owner.locator("#month-prev")).to_be_disabled(); ok("Önceki ay")
+    owner.get_by_role("button", name="Sonraki ay").click(); expect(cell).to_be_visible()
+    cell.click(); expect(owner.locator("#appointments .item")).to_have_count(5); ok("takvimde güne dokunma")
     t = owner.locator("#day").input_value()
     owner.locator("#day").fill("2030-01-01"); owner.locator("#day").dispatch_event("change"); expect(owner.get_by_text("Bu gün için randevu yok")).to_be_visible(); ok("Gün seçici")
 
@@ -126,6 +137,7 @@ try:
     for path in ["/", "/panel", "/randevu"]:
         small.goto(BASE + path); small.wait_for_timeout(500); overflow(small)
     owner.set_viewport_size({"width":320,"height":640}); overflow(owner)
+    owner.get_by_role("button", name="Takvim").click(); owner.wait_for_timeout(500); overflow(owner)
     owner.get_by_role("button", name="Ayarlar").click(); owner.wait_for_timeout(500); overflow(owner)
     b.close()
 finally:

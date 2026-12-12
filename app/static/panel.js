@@ -2,6 +2,7 @@
 import { $, api, el, dayLabel } from "./ortak.js";
 
 const WEEKDAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+const SHORT_DAYS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
 const LABELS = { aktif: "Bekleniyor", geldi: "Geldi", gelmedi: "Gelmedi", iptal: "İptal" };
 let today = "";
 
@@ -38,12 +39,63 @@ function onSubmit(selector, handler, success) {
   });
 }
 
+// ---------- ciro ve istatistik ----------
+function drawSummary(box, summary) {
+  const rows = summary.services.map((s) => el("tr", {},
+    el("td", {}, s.name), el("td", {}, `${s.count} adet`), el("td", {}, `${s.total} TL`)));
+  box.replaceChildren(
+    el("p", { className: "big revenue" }, `${summary.revenue} TL`),
+    el("p", {}, `${summary.done} müşteri geldi · Bekleyen randevular: ${summary.expected} TL`),
+    rows.length
+      ? el("table", { className: "stats" }, el("tbody", {}, ...rows))
+      : el("p", { className: "muted" }, "Henüz “Geldi” işaretlenen randevu yok."),
+    el("p", { className: "muted" }, "Ciro, “Geldi” olarak işaretlenen randevulardan hesaplanır."));
+}
+
+// ---------- takvim ----------
+let month = null;          // "YYYY-MM"; boşsa sunucu bu ayı verir
+let neighbours = {};
+
+async function loadCalendar() {
+  const data = await api("/api/panel/calendar" + (month ? "?month=" + month : ""));
+  month = data.month;
+  today = data.today;
+  neighbours = data;
+  $("#month-title").textContent = dayLabel(month + "-01", { month: "long", year: "numeric" });
+  $("#month-prev").disabled = !data.prev;
+  $("#month-next").disabled = !data.next;
+
+  const [year, number] = month.split("-").map(Number);
+  const length = new Date(year, number, 0).getDate();
+  const lead = (new Date(year, number - 1, 1).getDay() + 6) % 7;   // hafta Pazartesi başlar
+  const cells = SHORT_DAYS.map((d) => el("strong", {}, d));
+  for (let i = 0; i < lead; i++) cells.push(el("span", {}));
+  for (let d = 1; d <= length; d++) {
+    const iso = `${month}-${String(d).padStart(2, "0")}`;
+    const count = data.counts[iso] || 0;
+    cells.push(el("button", {
+      type: "button", className: iso === today ? "today" : "",
+      "data-day": iso, "aria-label": `${dayLabel(iso)}: ${count} randevu`,
+      onclick: () => { $("#day").value = iso; tab("list"); },
+    }, el("span", {}, String(d)), el("b", {}, count ? String(count) : " ")));
+  }
+  $("#calendar").replaceChildren(...cells);
+  drawSummary($("#month-summary"), data.summary);
+}
+
+function shiftMonth(target) {
+  if (!target) return;
+  month = target;
+  run(loadCalendar);
+}
+
 // ---------- randevular ----------
 async function loadDay() {
   const day = $("#day").value;
   const data = await api("/api/panel/appointments?day=" + day);
   today = data.today;
   $("#day-title").textContent = dayLabel(day) + (day === today ? " (bugün)" : "");
+  drawSummary($("#day-summary"), data.summary);
   const list = $("#appointments");
   if (!data.items.length) {
     list.replaceChildren(el("p", { className: "muted" }, "Bu gün için randevu yok."));
@@ -142,11 +194,12 @@ async function loadSettings() {
 }
 
 function tab(name) {
-  for (const id of ["list", "settings"]) {
+  for (const id of ["list", "calendar", "settings"]) {
     $("#view-" + id).hidden = id !== name;
     $("#tab-" + id).setAttribute("aria-pressed", String(id === name));
   }
   if (name === "list") return run(loadDay);
+  if (name === "calendar") return run(loadCalendar);
   // Bilgiler gelene kadar ayar kutuları yazıya kapalı kalır.
   const view = $("#view-settings");
   view.inert = true;
@@ -164,6 +217,9 @@ async function openApp() {
 }
 
 $("#tab-list").addEventListener("click", () => tab("list"));
+$("#tab-calendar").addEventListener("click", () => tab("calendar"));
+$("#month-prev").addEventListener("click", () => shiftMonth(neighbours.prev));
+$("#month-next").addEventListener("click", () => shiftMonth(neighbours.next));
 $("#tab-settings").addEventListener("click", () => tab("settings"));
 $("#prev").addEventListener("click", () => shiftDay(-1));
 $("#next").addEventListener("click", () => shiftDay(1));
