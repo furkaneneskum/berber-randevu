@@ -1,4 +1,4 @@
-# Berber Randevu
+# Barber Appointment System (Berber Randevu)
 
 Berber ve kuaför dükkânları için randevu sitesi. Müşteri dükkânı ve berberi seçer, boş saatten üyelik açmadan randevu alır; her dükkân kendi randevularını kendi panelinden yönetir.
 
