@@ -27,22 +27,23 @@ def slot_starts(client, day=TODAY, service=1):
 
 # ---------- kurulum ve giriş ----------
 def test_kurulumdan_once_dukkan_hazir_degil(client):
-    assert client.get("/api/shop").json() == {"ready": False}
-    assert client.get("/api/panel/state").json() == {"setup_needed": True, "logged_in": False}
+    assert client.get("/api/shops").json() == {"demo": False, "shops": []}
+    assert client.get("/api/panel/state").json() == {"logged_in": False}
 
 
 def test_yanlis_kurulum_kodu_reddedilir(client, creds):
     body = setup_body(creds) | {"code": "yanlis"}
     assert client.post("/api/panel/setup", json=body).status_code == 403
-    assert client.get("/api/panel/state").json()["setup_needed"]
+    assert client.get("/api/shops").json()["shops"] == []
 
 
-def test_kurulum_yalnizca_bir_kez(admin, creds):
-    assert admin.post("/api/panel/setup", json=setup_body(creds)).status_code == 409
+def test_ayni_kullanici_adiyla_ikinci_dukkan_acilmaz(admin, creds):
+    assert admin.post("/api/panel/setup", json=setup_body(creds | {"username": "USTA"})).status_code == 409
+    assert len(admin.get("/api/shops").json()["shops"]) == 1
 
 
 def test_parola_duz_yazi_saklanmaz(admin, creds):
-    stored = connect().execute("SELECT password_hash FROM admin").fetchone()[0]
+    stored = connect().execute("SELECT password_hash FROM admins").fetchone()[0]
     assert creds["password"] not in stored
     assert security.verify_password(creds["password"], stored)
     assert not security.verify_password(creds["password"] + "x", stored)
@@ -215,12 +216,12 @@ def test_durum_bir_kez_degisir(admin):
 def test_hizmet_ekle_degistir_sil(admin):
     assert admin.post("/api/panel/services", json={"name": "Yıkama", "minutes": 15, "price": 50}).status_code == 201
     assert admin.put("/api/panel/services/4", json={"name": "Fön", "minutes": 20, "price": 80}).status_code == 200
-    assert "Fön" in [s["name"] for s in admin.get("/api/shop").json()["services"]]
+    assert "Fön" in [s["name"] for s in admin.get("/api/shops/1").json()["services"]]
     assert admin.delete("/api/panel/services/4").status_code == 200
-    assert len(admin.get("/api/shop").json()["services"]) == 3
+    assert len(admin.get("/api/shops/1").json()["services"]) == 3
 
 
-def test_son_usta_ve_randevulu_usta_silinemez(admin):
+def test_son_berber_ve_randevulu_berber_silinemez(admin):
     assert admin.delete("/api/panel/barbers/1").status_code == 409
     admin.post("/api/panel/barbers", json={"name": "Veli"})
     book(admin, barber=2)
@@ -238,7 +239,7 @@ def test_saatleri_degistir(admin):
 
 def test_dukkan_bilgisi(admin):
     assert admin.put("/api/panel/shop", json={"name": "Yeni Ad", "phone": "0392 000 00 00"}).status_code == 200
-    assert admin.get("/api/shop").json()["name"] == "Yeni Ad"
+    assert admin.get("/api/shops/1").json()["name"] == "Yeni Ad"
     assert admin.put("/api/panel/shop", json={"name": "Yeni Ad", "phone": "<script>"}).status_code == 422
 
 
@@ -312,3 +313,60 @@ def test_takvim_uc_ayla_sinirli_ve_giris_ister(admin):
     assert admin.get("/api/panel/calendar", params={"month": "abc"}).status_code == 404
     admin.cookies.clear()
     assert admin.get("/api/panel/calendar").status_code == 401
+
+
+# ---------- birden çok dükkân ----------
+@pytest.fixture
+def second(admin, creds):
+    """İkinci dükkân: berber 2, hizmetler 4-6. Kendi oturumuyla ayrı bir istemci döner."""
+    other = TestClient(app, base_url="https://testserver", headers=HEADERS)
+    body = setup_body(creds | {"username": "komsu"}) | {"shop_name": "Komşu Berber", "barber_name": "Can"}
+    assert other.post("/api/panel/setup", json=body).status_code == 201
+    return other
+
+
+def test_musteri_dukkanlari_gorur_ve_berber_listesi_ayridir(admin, second):
+    assert [s["name"] for s in admin.get("/api/shops").json()["shops"]] == ["Deneme Berber", "Komşu Berber"]
+    assert [b["name"] for b in admin.get("/api/shops/2").json()["barbers"]] == ["Can"]
+    assert admin.get("/api/shops/99").status_code == 404
+
+
+def test_baska_dukkanin_hizmetiyle_randevu_alinmaz(admin, second):
+    assert book(admin, service=4, barber=1).status_code == 404
+    assert book(admin, service=1, barber=2).status_code == 404
+    assert book(admin, service=4, barber=2).status_code == 201
+
+
+def test_dukkan_baskasinin_randevusunu_goremez_degistiremez(admin, second):
+    book(admin)
+    assert second.get("/api/panel/appointments", params={"day": TODAY}).json()["items"] == []
+    assert second.get("/api/panel/calendar").json()["counts"] == {}
+    assert mark(second, 1, "iptal").status_code == 409
+    assert day_summary(admin)["expected"] == 300
+
+
+def test_dukkan_baskasinin_ayarlarina_dokunamaz(admin, second):
+    admin.post("/api/panel/services", json={"name": "Yıkama", "minutes": 15, "price": 50})   # id 7
+    admin.post("/api/panel/barbers", json={"name": "Veli"})                                  # id 3
+    assert second.put("/api/panel/services/7", json={"name": "Ele geçti", "minutes": 15, "price": 1}).status_code == 404
+    assert second.delete("/api/panel/services/7").status_code == 404
+    assert second.delete("/api/panel/barbers/3").status_code == 404
+    days = [{"weekday": d, "is_open": False, "open_min": 600, "close_min": 720} for d in range(7)]
+    second.put("/api/panel/hours", json={"days": days})
+    second.put("/api/panel/shop", json={"name": "Başka Ad", "phone": ""})
+    assert slot_starts(admin) and admin.get("/api/shops/1").json()["name"] == "Deneme Berber"
+    assert "Yıkama" in [s["name"] for s in admin.get("/api/shops/1").json()["services"]]
+
+
+def test_parola_degisince_diger_dukkanin_oturumu_kalir(admin, second, creds):
+    admin.post("/api/panel/password", json={"current": creds["password"], "new": creds["password"] + "-yeni"})
+    assert second.get("/api/panel/settings").status_code == 200
+
+
+def test_ornek_veri_yalnizca_demo_modunda_ve_yoneticisiz(env, monkeypatch):
+    monkeypatch.setenv("DEMO", "1")
+    for _ in range(2):   # yeniden başlatınca ikiye katlanmasın
+        with TestClient(app, base_url="https://testserver", headers=HEADERS) as c:
+            body = c.get("/api/shops").json()
+    assert body["demo"] and len(body["shops"]) == 3 and all(s["barbers"] >= 2 for s in body["shops"])
+    assert connect().execute("SELECT COUNT(*) FROM admins").fetchone()[0] == 0

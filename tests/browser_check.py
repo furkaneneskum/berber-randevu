@@ -32,30 +32,33 @@ try:
     cust_ctx = b.new_context(viewport={"width":390,"height":844}, locale="tr-TR", timezone_id="Asia/Nicosia", device_scale_factor=2, permissions=["clipboard-read","clipboard-write"])
     c = cust_ctx.new_page(); watch(c)
 
-    c.goto(BASE); expect(c.get_by_text("henüz randevu almaya hazır değil")).to_be_visible(); ok("kurulum öncesi mesaj")
-    c.get_by_role("link", name="Dükkân girişi").click(); expect(c.get_by_text("İlk kurulum")).to_be_visible(); ok("Dükkân girişi bağlantısı")
+    c.goto(BASE); expect(c.get_by_text("Henüz randevu alınabilecek dükkân yok")).to_be_visible(); ok("dükkân yokken mesaj")
+    c.get_by_role("link", name="Dükkân girişi").click(); expect(c.get_by_role("button", name="Giriş yap")).to_be_visible(); ok("Dükkân girişi bağlantısı")
+    c.get_by_role("button", name="Yeni dükkân ekle").click(); expect(c.locator("#setup")).to_be_visible(); ok("Yeni dükkân ekle")
+    c.get_by_role("button", name="Girişe dön").click(); expect(c.locator("#login")).to_be_visible(); ok("Girişe dön")
     c.get_by_role("link", name="Müşteri sayfası").click(); expect(c).to_have_url(BASE + "/"); ok("Müşteri sayfası bağlantısı")
 
     owner.goto(BASE + "/panel")
-    for label, val in [("Kurulum kodu", code), ("Dükkânın adı","Örnek Berber"), ("Ustanın adı","Ali Usta"), ("Kullanıcı adı","usta")]:
+    owner.get_by_role("button", name="Yeni dükkân ekle").click()
+    for label, val in [("Dükkân açma kodu", code), ("Dükkânın adı","Örnek Berber"), ("Semt","Dereboyu"), ("İlk berberin adı","Ali"), ("Kullanıcı adı","usta")]:
         owner.locator("#setup").get_by_label(label).fill(val)
     owner.locator("#s-pass").fill(pw)
-    owner.get_by_role("button", name="Kurulumu bitir").click()
-    expect(owner.get_by_text("Kurulum tamam")).to_be_visible(); expect(owner.get_by_text("Bu gün için randevu yok")).to_be_visible(); ok("Kurulumu bitir")
+    owner.get_by_role("button", name="Dükkânı aç").click()
+    expect(owner.get_by_text("Dükkân açıldı.")).to_be_visible(); expect(owner.get_by_text("Bu gün için randevu yok")).to_be_visible(); ok("Dükkânı aç")
 
     owner.get_by_role("button", name="Ayarlar").click(); expect(owner.locator("#p-name")).to_have_value("Örnek Berber")
     owner.get_by_label("Telefon (müşteriler görür)").fill("0392 000 00 00")
     owner.locator("#shop button").click(); expect(owner.get_by_text("Dükkân bilgisi kaydedildi.")).to_be_visible(); ok("Dükkân bilgisi Kaydet")
-    assert owner.evaluate("fetch('/api/shop').then(r=>r.json())")["phone"] == "0392 000 00 00"; ok("telefon gerçekten kaydedildi")
+    assert owner.evaluate("fetch('/api/shops/1').then(r=>r.json())")["phone"] == "0392 000 00 00"; ok("telefon gerçekten kaydedildi")
     owner.locator("#n-name").fill("Çocuk tıraşı"); owner.locator("#n-price").fill("200")
     owner.get_by_role("button", name="Hizmet ekle").click(); expect(owner.get_by_text("Hizmet eklendi.")).to_be_visible(); expect(owner.locator("#services .item")).to_have_count(4); ok("Hizmet ekle")
     last = owner.locator("#services .item").last
     last.get_by_label("Ücret (TL)").fill("250"); last.get_by_role("button", name="Kaydet").click()
     expect(owner.get_by_text("Hizmet kaydedildi.")).to_be_visible(); expect(owner.locator("#services .item").last.get_by_label("Ücret (TL)")).to_have_value("250"); ok("Hizmet Kaydet")
     owner.locator("#services .item").last.get_by_role("button", name="Sil").click(); expect(owner.locator("#services .item")).to_have_count(3); ok("Hizmet Sil")
-    owner.locator("#b-name").fill("Veli Usta"); owner.get_by_role("button", name="Usta ekle").click(); expect(owner.locator("#barbers .item")).to_have_count(2); ok("Usta ekle")
-    owner.locator("#b-name").fill("Geçici"); owner.get_by_role("button", name="Usta ekle").click(); expect(owner.locator("#barbers .item")).to_have_count(3)
-    owner.locator("#barbers .item").last.get_by_role("button", name="Sil").click(); expect(owner.locator("#barbers .item")).to_have_count(2); ok("Usta Sil")
+    owner.locator("#b-name").fill("Veli"); owner.get_by_role("button", name="Berber ekle").click(); expect(owner.locator("#barbers .item")).to_have_count(2); ok("Berber ekle")
+    owner.locator("#b-name").fill("Geçici"); owner.get_by_role("button", name="Berber ekle").click(); expect(owner.locator("#barbers .item")).to_have_count(3)
+    owner.locator("#barbers .item").last.get_by_role("button", name="Sil").click(); expect(owner.locator("#barbers .item")).to_have_count(2); ok("Berber Sil")
     # pazar da açık, hepsi 00:00-23:45: deneme günün hangi saatinde yapılırsa yapılsın yer olsun
     rows = owner.locator("#hour-rows fieldset")
     for i in range(7):
@@ -65,10 +68,21 @@ try:
     owner.get_by_role("button", name="Saatleri kaydet").click(); expect(owner.get_by_text("Saatler kaydedildi.")).to_be_visible(); ok("Saatleri kaydet")
     overflow(owner)
 
+    # ikinci dükkân: müşteri arasından seçebilsin, verileri karışmasın
+    second = b.new_context(viewport={"width":390,"height":844}, locale="tr-TR").new_page(); watch(second)
+    second.goto(BASE + "/panel"); second.get_by_role("button", name="Yeni dükkân ekle").click()
+    for sel, val in [("#s-code", code), ("#s-shop", "Komşu Berber"), ("#s-barber", "Can"), ("#s-user", "komsu"), ("#s-pass", pw)]: second.locator(sel).fill(val)
+    second.get_by_role("button", name="Dükkânı aç").click(); expect(second.locator("#panel-title")).to_have_text("Komşu Berber"); ok("ikinci dükkân")
+    c.goto(BASE); expect(c.locator("#shops button")).to_have_count(2)
+    c.locator("#shops button").nth(1).click(); expect(c.locator("#barbers button")).to_have_count(1); expect(c.locator("#shop-name")).to_have_text("Komşu Berber")
+    c.get_by_role("button", name="Değiştir").click(); expect(c.locator("#shops")).to_be_visible(); expect(c.locator("#barber-step")).to_be_hidden(); ok("dükkân seç ve Değiştir")
+    c.locator("#shops button").first.click(); expect(c.locator("#barbers button")).to_have_count(2); ok("berberler arasından seçim")
+
     def book(page, slot_index, name, phone, day_index=1):
         page.goto(BASE)
-        page.locator("#services button").first.click()
+        page.locator("#shops button").first.click()
         page.locator("#barbers button").first.click()
+        page.locator("#services button").first.click()
         page.locator("#days button").nth(day_index).click()
         expect(page.locator("#slots button").nth(slot_index)).to_be_visible()
         page.locator("#slots button").nth(slot_index).click()
@@ -77,7 +91,7 @@ try:
     book(c, 40, "Mehmet Yılmaz", "0533 000 00 01")
     expect(c.locator("#summary")).to_contain_text("10:00");
     overflow(c)
-    c.get_by_role("button", name="Randevuyu al").click(); expect(c.get_by_text("Randevunuz alındı")).to_be_visible(); ok("hizmet/usta/gün/saat düğmeleri ve Randevuyu al")
+    c.get_by_role("button", name="Randevuyu al").click(); expect(c.get_by_text("Randevunuz alındı")).to_be_visible(); ok("dükkân/berber/hizmet/gün/saat ve Randevuyu al")
     c.get_by_role("button", name="Bağlantıyı kopyala").click(); expect(c.get_by_text("Bağlantı kopyalandı.")).to_be_visible()
     link = c.evaluate("navigator.clipboard.readText()"); assert "/randevu#" in link; ok("Bağlantıyı kopyala")
     c.get_by_role("button", name="Yeni randevu al").click(); expect(c.locator("#flow")).to_be_visible(); ok("Yeni randevu al")
@@ -105,6 +119,7 @@ try:
     owner.get_by_role("button", name="Bugün").click(); expect(owner.locator("#day-title")).to_contain_text("(bugün)"); ok("Bugün")
     owner.get_by_role("button", name="Sonraki gün").click(); expect(owner.locator("#appointments .item")).to_have_count(5)
     assert owner.locator("#appointments a[href^='tel:']").count() == 5; ok("telefon bağlantıları")
+    second.reload(); expect(second.locator("#appointments")).to_contain_text("Bu gün için randevu yok"); ok("diğer dükkân bu randevuları görmüyor")
     active = owner.locator("#appointments .item").filter(has_text="Bekleniyor")
     expect(active).to_have_count(4)
     for i, btn in enumerate(["Geldi", "Gelmedi", "İptal et"]):
@@ -132,7 +147,7 @@ try:
     owner.get_by_role("button", name="Giriş yap").click(); expect(owner.locator("#app")).to_be_visible(); ok("Giriş yap")
 
     d = b.new_context(viewport={"width":1280,"height":800}, locale="tr-TR").new_page(); watch(d)
-    d.goto(BASE); expect(d.locator("#services button")).to_have_count(3); overflow(d)
+    d.goto(BASE); expect(d.locator("#shops button")).to_have_count(2); overflow(d)
     small = b.new_context(viewport={"width":320,"height":640}).new_page(); watch(small)
     for path in ["/", "/panel", "/randevu"]:
         small.goto(BASE + path); small.wait_for_timeout(500); overflow(small)

@@ -13,6 +13,7 @@ class Base(BaseModel):
 class Setup(Base):
     code: str = Field(min_length=1, max_length=100)
     shop_name: str = Field(min_length=2, max_length=60)
+    area: str = Field(default="", max_length=60)
     barber_name: str = Field(min_length=2, max_length=40)
     username: str = Field(min_length=3, max_length=40)
     password: str = Field(min_length=10, max_length=128)
@@ -61,6 +62,7 @@ class StatusChange(Base):
 
 class ShopInfo(Base):
     name: str = Field(min_length=2, max_length=60)
+    area: str = Field(default="", max_length=60)
     phone: str = Field(max_length=25, pattern=r"^[0-9+()\s\-]*$")
 
 

@@ -7,8 +7,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import panel, public, setup_code
-from .db import connect, init_db
+from . import panel, public, setup_code, shops
+from .db import connect, init_db, transaction
 
 STATIC = Path(__file__).parent / "static"
 
@@ -24,9 +24,10 @@ SECURITY_HEADERS = {
 async def lifespan(app: FastAPI):
     init_db()
     conn = connect()
-    if not conn.execute("SELECT 1 FROM admin").fetchone():
-        setup_code.announce()
+    with transaction(conn):
+        shops.seed_demo(conn)
     conn.close()
+    setup_code.announce()
     yield
 
 
@@ -50,7 +51,8 @@ async def protect(request: Request, call_next):
 async def turkish_validation_error(request: Request, exc: RequestValidationError):
     # Gelen değerleri (parola dahil) geri yansıtmadan, anlaşılır bir cümle döner.
     names = {"password": "Parola en az 10 karakter olmalı.", "new": "Yeni parola en az 10 karakter olmalı.",
-             "phone": "Telefon numarasını kontrol edin.", "name": "Ad en az 2 harf olmalı.",
+             "phone": "Telefon numarasını kontrol edin.", "name": "Ad en az 2 harf olmalı.", "shop_name": "Dükkân adı en az 2 harf olmalı.",
+             "barber_name": "Berber adı en az 2 harf olmalı.",
              "username": "Kullanıcı adı en az 3 karakter olmalı."}
     field = str(exc.errors()[0]["loc"][-1])
     return JSONResponse({"detail": names.get(field, "Bilgileri kontrol edin.")}, status_code=422)

@@ -8,26 +8,29 @@
   <link rel="icon" href="/static/ikon.svg" type="image/svg+xml">
 </head>
 <body>
-  <header><h1>Dükkân Paneli</h1></header>
+  <header><div class="wrap"><h1 id="panel-title">Dükkân Paneli</h1></div></header>
   <main>
     <p id="message" class="card" role="status" hidden></p>
-
-    <form id="setup" class="card" hidden>
-      <h2>İlk kurulum</h2>
-      <p class="muted">Bir kere yapılır. Kurulum kodu, sunucunun ayarlarında veya kayıtlarında yazar.</p>
-      <label for="s-code">Kurulum kodu</label><input id="s-code" name="code" required autocomplete="off">
-      <label for="s-shop">Dükkânın adı</label><input id="s-shop" name="shop_name" required minlength="2" maxlength="60">
-      <label for="s-barber">Ustanın adı</label><input id="s-barber" name="barber_name" required minlength="2" maxlength="40">
-      <label for="s-user">Kullanıcı adı</label><input id="s-user" name="username" required minlength="3" maxlength="40" autocomplete="username">
-      <label for="s-pass">Parola (en az 10 karakter)</label><input id="s-pass" name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password">
-      <button class="primary wide">Kurulumu bitir</button>
-    </form>
 
     <form id="login" class="card" hidden>
       <h2>Giriş</h2>
       <label for="l-user">Kullanıcı adı</label><input id="l-user" name="username" required autocomplete="username">
       <label for="l-pass">Parola</label><input id="l-pass" name="password" type="password" required autocomplete="current-password">
       <button class="primary wide">Giriş yap</button>
+      <p><button type="button" class="link" id="show-setup">Yeni dükkân ekle</button></p>
+    </form>
+
+    <form id="setup" class="card" hidden>
+      <h2>Yeni dükkân</h2>
+      <p class="muted">Dükkân açma kodu gerekir. Kodu siteyi işleten kişiden alın.</p>
+      <label for="s-code">Dükkân açma kodu</label><input id="s-code" name="code" required autocomplete="off">
+      <label for="s-shop">Dükkânın adı</label><input id="s-shop" name="shop_name" required minlength="2" maxlength="60">
+      <label for="s-area">Semt</label><input id="s-area" name="area" maxlength="60">
+      <label for="s-barber">İlk berberin adı</label><input id="s-barber" name="barber_name" required minlength="2" maxlength="40">
+      <label for="s-user">Kullanıcı adı</label><input id="s-user" name="username" required minlength="3" maxlength="40" autocomplete="username">
+      <label for="s-pass">Parola (en az 10 karakter)</label><input id="s-pass" name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password">
+      <button class="primary wide">Dükkânı aç</button>
+      <p><button type="button" class="link" id="show-login">Girişe dön</button></p>
     </form>
 
     <div id="app" hidden>
@@ -41,9 +44,9 @@
       <section id="view-list">
         <div class="card">
           <div class="row">
-            <button type="button" id="prev">‹ Önceki gün</button>
+            <button type="button" id="prev">Önceki gün</button>
             <button type="button" id="today">Bugün</button>
-            <button type="button" id="next">Sonraki gün ›</button>
+            <button type="button" id="next">Sonraki gün</button>
           </div>
           <label for="day">Gün</label><input type="date" id="day">
         </div>
@@ -57,8 +60,8 @@
           <div id="calendar" class="calendar"></div>
           <p class="muted">Sayı, o günkü randevu adedidir. Ayrıntı için güne dokunun.</p>
           <div class="row">
-            <button type="button" id="month-prev">‹ Önceki ay</button>
-            <button type="button" id="month-next">Sonraki ay ›</button>
+            <button type="button" id="month-prev">Önceki ay</button>
+            <button type="button" id="month-next">Sonraki ay</button>
           </div>
         </div>
         <div class="card"><h2>Ayın cirosu ve kesimler</h2><div id="month-summary"></div></div>
@@ -68,6 +71,7 @@
         <form id="shop" class="card">
           <h2>Dükkân bilgisi</h2>
           <label for="p-name">Ad</label><input id="p-name" name="name" required minlength="2" maxlength="60">
+          <label for="p-area">Semt</label><input id="p-area" name="area" maxlength="60">
           <label for="p-phone">Telefon (müşteriler görür)</label><input id="p-phone" name="phone" type="tel" maxlength="25">
           <button class="primary wide">Kaydet</button>
         </form>
@@ -85,11 +89,11 @@
           </form>
         </div>
         <div class="card">
-          <h2>Ustalar</h2>
+          <h2>Berberler</h2>
           <div id="barbers"></div>
           <form id="add-barber" class="item">
-            <label for="b-name">Yeni ustanın adı</label><input id="b-name" name="name" required minlength="2" maxlength="40">
-            <button class="wide">Usta ekle</button>
+            <label for="b-name">Yeni berberin adı</label><input id="b-name" name="name" required minlength="2" maxlength="40">
+            <button class="wide">Berber ekle</button>
           </form>
         </div>
         <form id="hours" class="card">

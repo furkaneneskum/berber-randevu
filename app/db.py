@@ -5,20 +5,22 @@ from contextlib import contextmanager
 from . import config
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS admin (
-    id            INTEGER PRIMARY KEY CHECK (id = 1),   -- tek yönetici
-    username      TEXT NOT NULL,
-    password_hash TEXT NOT NULL
+CREATE TABLE IF NOT EXISTS shops (
+    id    INTEGER PRIMARY KEY,
+    name  TEXT NOT NULL,
+    area  TEXT NOT NULL DEFAULT '',     -- semt: müşteri listede ayırt etsin
+    phone TEXT NOT NULL DEFAULT ''
 );
 
-CREATE TABLE IF NOT EXISTS shop (
-    id    INTEGER PRIMARY KEY CHECK (id = 1),
-    name  TEXT NOT NULL,
-    phone TEXT NOT NULL DEFAULT ''
+CREATE TABLE IF NOT EXISTS admins (      -- her dükkânın tek yöneticisi
+    shop_id       INTEGER PRIMARY KEY REFERENCES shops(id),
+    username      TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
     token_hash TEXT PRIMARY KEY,     -- çerezdeki anahtarın kendisi değil, özeti
+    shop_id    INTEGER NOT NULL REFERENCES shops(id),   -- oturum yalnızca bu dükkânı görür
     expires_at TEXT NOT NULL
 );
 
@@ -29,13 +31,15 @@ CREATE TABLE IF NOT EXISTS attempts (   -- hız sınırı sayacı
 CREATE INDEX IF NOT EXISTS idx_attempts ON attempts (key, at);
 
 CREATE TABLE IF NOT EXISTS barbers (
-    id     INTEGER PRIMARY KEY,
-    name   TEXT NOT NULL,
-    active INTEGER NOT NULL DEFAULT 1   -- silmek yerine pasif yapılır
+    id      INTEGER PRIMARY KEY,
+    shop_id INTEGER NOT NULL REFERENCES shops(id),
+    name    TEXT NOT NULL,
+    active  INTEGER NOT NULL DEFAULT 1   -- silmek yerine pasif yapılır
 );
 
 CREATE TABLE IF NOT EXISTS services (
     id       INTEGER PRIMARY KEY,
+    shop_id  INTEGER NOT NULL REFERENCES shops(id),
     name     TEXT NOT NULL,
     minutes  INTEGER NOT NULL CHECK (minutes BETWEEN 5 AND 240),
     price    INTEGER NOT NULL CHECK (price >= 0),
@@ -43,10 +47,12 @@ CREATE TABLE IF NOT EXISTS services (
 );
 
 CREATE TABLE IF NOT EXISTS hours (
-    weekday   INTEGER PRIMARY KEY CHECK (weekday BETWEEN 0 AND 6),  -- 0 = Pazartesi
+    shop_id   INTEGER NOT NULL REFERENCES shops(id),
+    weekday   INTEGER NOT NULL CHECK (weekday BETWEEN 0 AND 6),  -- 0 = Pazartesi
     is_open   INTEGER NOT NULL,
     open_min  INTEGER NOT NULL,      -- gece yarısından beri dakika
     close_min INTEGER NOT NULL,
+    PRIMARY KEY (shop_id, weekday),
     CHECK (open_min >= 0 AND close_min <= 1440 AND open_min < close_min)
 );
 
@@ -68,7 +74,7 @@ CREATE TABLE IF NOT EXISTS appointments (
 );
 CREATE INDEX IF NOT EXISTS idx_appt_day ON appointments (day, barber_id);
 
--- Son güvenlik ağı: aynı ustaya üst üste binen randevuyu veritabanı reddeder.
+-- Son güvenlik ağı: aynı berbere üst üste binen randevuyu veritabanı reddeder.
 CREATE TRIGGER IF NOT EXISTS no_overlap BEFORE INSERT ON appointments
 WHEN EXISTS (
     SELECT 1 FROM appointments

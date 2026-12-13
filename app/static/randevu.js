@@ -15,7 +15,7 @@ async function load() {
     $("#detail").hidden = false;
     $("#state").textContent = LABELS[a.status];
     $("#when").textContent = `${dayLabel(a.day)}, saat ${a.time}`;
-    $("#what").textContent = `${a.service} (${a.price} TL) · Usta: ${a.barber} · ${a.name}`;
+    $("#what").textContent = `${a.shop}, ${a.barber}. ${a.service} (${a.price} TL). Ad: ${a.name}`;
     $("#cancel").hidden = !a.can_cancel;
   } catch (error) {
     $("#status").textContent = error.status === 422 ? "Randevu bulunamadı." : error.message;

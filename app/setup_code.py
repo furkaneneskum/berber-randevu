@@ -1,4 +1,4 @@
-"""İlk kurulum kodu. Canlıdaki boş bir uygulamayı ilk gelen yabancı sahiplenemesin diye."""
+"""Dükkân açma kodu. Siteyi işleten kişide durur; yabancılar sahte dükkân ekleyemesin diye."""
 import os
 import secrets
 
@@ -11,4 +11,4 @@ def get() -> str:
 
 def announce() -> None:
     if not os.environ.get("SETUP_CODE"):
-        print(f"\n>>> Kurulum kodu: {_generated}\n", flush=True)
+        print(f"\n>>> Dükkân açma kodu: {_generated}\n", flush=True)

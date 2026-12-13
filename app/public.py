@@ -12,25 +12,34 @@ from .slots import day_is_bookable, free_starts, hhmm
 router = APIRouter(prefix="/api")
 
 
-@router.get("/shop")
-def shop_info(conn: sqlite3.Connection = Depends(get_db)):
-    shop = conn.execute("SELECT name, phone FROM shop WHERE id = 1").fetchone()
+@router.get("/shops")
+def shop_list(conn: sqlite3.Connection = Depends(get_db)):
+    rows = conn.execute(
+        "SELECT s.id, s.name, s.area, "
+        "(SELECT COUNT(*) FROM barbers b WHERE b.shop_id = s.id AND b.active = 1) AS barbers "
+        "FROM shops s ORDER BY s.id").fetchall()
+    return {"demo": config.demo(), "shops": [dict(r) for r in rows]}
+
+
+@router.get("/shops/{shop_id}")
+def shop_detail(shop_id: int, conn: sqlite3.Connection = Depends(get_db)):
+    shop = conn.execute("SELECT id, name, area, phone FROM shops WHERE id = ?", (shop_id,)).fetchone()
     if shop is None:
-        return {"ready": False}
-    open_days = {r["weekday"] for r in conn.execute("SELECT weekday FROM hours WHERE is_open = 1")}
+        raise HTTPException(404, "Dükkân bulunamadı. Sayfayı yenileyin.")
+    open_days = {r["weekday"] for r in conn.execute(
+        "SELECT weekday FROM hours WHERE shop_id = ? AND is_open = 1", (shop_id,))}
     today = config.now().date()
     days = []
     for offset in range(config.BOOKING_DAYS):
         day = today + timedelta(days=offset)
         days.append({"day": day.isoformat(), "open": day.weekday() in open_days})
     return {
-        "ready": True,
-        "name": shop["name"],
-        "phone": shop["phone"],
+        **dict(shop),
         "services": [dict(r) for r in conn.execute(
-            "SELECT id, name, minutes, price FROM services WHERE active = 1 ORDER BY id")],
+            "SELECT id, name, minutes, price FROM services WHERE shop_id = ? AND active = 1 ORDER BY id",
+            (shop_id,))],
         "barbers": [dict(r) for r in conn.execute(
-            "SELECT id, name FROM barbers WHERE active = 1 ORDER BY id")],
+            "SELECT id, name FROM barbers WHERE shop_id = ? AND active = 1 ORDER BY id", (shop_id,))],
         "days": days,
     }
 
@@ -40,13 +49,15 @@ def _available(conn: sqlite3.Connection, service_id: int, barber_id: int, day: d
     service = conn.execute(
         "SELECT * FROM services WHERE id = ? AND active = 1", (service_id,)).fetchone()
     barber = conn.execute(
-        "SELECT 1 FROM barbers WHERE id = ? AND active = 1", (barber_id,)).fetchone()
-    if service is None or barber is None:
-        raise HTTPException(404, "Bu hizmet veya usta artık yok. Sayfayı yenileyin.")
+        "SELECT shop_id FROM barbers WHERE id = ? AND active = 1", (barber_id,)).fetchone()
+    # Hizmet ve berber aynı dükkânın olmalı; adres elle değiştirilip karıştırılamasın.
+    if service is None or barber is None or service["shop_id"] != barber["shop_id"]:
+        raise HTTPException(404, "Bu hizmet veya berber artık yok. Sayfayı yenileyin.")
     now = config.now()
     if not day_is_bookable(day, now):
         return service, []
-    hours = conn.execute("SELECT * FROM hours WHERE weekday = ?", (day.weekday(),)).fetchone()
+    hours = conn.execute("SELECT * FROM hours WHERE shop_id = ? AND weekday = ?",
+                         (barber["shop_id"], day.weekday())).fetchone()
     if hours is None or not hours["is_open"]:
         return service, []
     busy = [(r["start_min"], r["end_min"]) for r in conn.execute(
@@ -92,7 +103,8 @@ def book(data: schemas.Booking, request: Request, conn: sqlite3.Connection = Dep
 
 def _by_token(conn: sqlite3.Connection, token: str) -> sqlite3.Row:
     row = conn.execute(
-        "SELECT a.*, b.name AS barber_name FROM appointments a JOIN barbers b ON b.id = a.barber_id "
+        "SELECT a.*, b.name AS barber_name, s.name AS shop_name FROM appointments a "
+        "JOIN barbers b ON b.id = a.barber_id JOIN shops s ON s.id = b.shop_id "
         "WHERE a.token_hash = ?", (security.token_hash(token),)).fetchone()
     if row is None:
         raise HTTPException(404, "Randevu bulunamadı.")
@@ -109,7 +121,7 @@ def _is_future(row: sqlite3.Row) -> bool:
 def view(data: schemas.Token, conn: sqlite3.Connection = Depends(get_db)):
     row = _by_token(conn, data.token)
     return {
-        "service": row["service_name"], "price": row["price"], "barber": row["barber_name"],
+        "shop": row["shop_name"], "service": row["service_name"], "price": row["price"], "barber": row["barber_name"],
         "day": row["day"], "time": hhmm(row["start_min"]), "name": row["customer_name"],
         "status": row["status"], "can_cancel": row["status"] == "aktif" and _is_future(row),
     }

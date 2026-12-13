@@ -16,6 +16,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
     monkeypatch.setenv("SETUP_CODE", "test-" + secrets.token_hex(8))
     monkeypatch.delenv("TRUST_PROXY", raising=False)
+    monkeypatch.delenv("DEMO", raising=False)
     monkeypatch.delenv("COOKIE_SECURE", raising=False)
     monkeypatch.setattr(config, "now", lambda: NOW)
 

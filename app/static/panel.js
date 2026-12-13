@@ -45,7 +45,7 @@ function drawSummary(box, summary) {
     el("td", {}, s.name), el("td", {}, `${s.count} adet`), el("td", {}, `${s.total} TL`)));
   box.replaceChildren(
     el("p", { className: "big revenue" }, `${summary.revenue} TL`),
-    el("p", {}, `${summary.done} müşteri geldi · Bekleyen randevular: ${summary.expected} TL`),
+    el("p", {}, `${summary.done} müşteri geldi. Bekleyen randevular: ${summary.expected} TL.`),
     rows.length
       ? el("table", { className: "stats" }, el("tbody", {}, ...rows))
       : el("p", { className: "muted" }, "Henüz “Geldi” işaretlenen randevu yok."),
@@ -102,9 +102,9 @@ async function loadDay() {
     return;
   }
   list.replaceChildren(...data.items.map((a) => el("article", { className: "item" },
-    el("p", { className: "big" }, `${a.time} – ${a.end} `, el("span", { className: "tag" }, LABELS[a.status])),
-    el("p", {}, `${a.name} · `, el("a", { href: "tel:" + a.phone }, a.phone)),
-    el("p", { className: "muted" }, `${a.service} · ${a.price} TL · Usta: ${a.barber}`),
+    el("p", { className: "big" }, `${a.time}-${a.end} `, el("span", { className: "tag" }, LABELS[a.status])),
+    el("p", {}, `${a.name}, `, el("a", { href: "tel:" + a.phone }, a.phone)),
+    el("p", { className: "muted" }, `${a.service}, ${a.price} TL. Berber: ${a.barber}`),
     a.status === "aktif" ? el("div", { className: "row" },
       statusButton(a, "geldi", "Geldi"),
       statusButton(a, "gelmedi", "Gelmedi"),
@@ -186,7 +186,9 @@ const reloadBarbers = async () => drawBarbers(await getSettings());
 
 async function loadSettings() {
   const data = await getSettings();
+  $("#panel-title").textContent = data.shop.name;
   $("#p-name").value = data.shop.name;
+  $("#p-area").value = data.shop.area;
   $("#p-phone").value = data.shop.phone;
   drawServices(data);
   drawBarbers(data);
@@ -208,6 +210,7 @@ function tab(name) {
 
 async function openApp() {
   show("app");
+  $("#panel-title").textContent = (await getSettings()).shop.name;
   if (!$("#day").value) {
     $("#day").value = new Date().toLocaleDateString("sv-SE");  // YYYY-MM-DD
     await loadDay();
@@ -234,7 +237,7 @@ onSubmit("#setup", async (form) => {
   await api("/api/panel/setup", { method: "POST", body: values(form) });
   form.reset();
   await openApp();
-}, "Kurulum tamam. Ayarlar'dan hizmet ve saatleri düzenleyebilirsiniz.");
+}, "Dükkân açıldı. Ayarlar'dan hizmet, berber ve saatleri düzenleyebilirsiniz.");
 
 onSubmit("#login", async (form) => {
   await api("/api/panel/login", { method: "POST", body: values(form) });
@@ -244,6 +247,7 @@ onSubmit("#login", async (form) => {
 
 onSubmit("#shop", async (form) => {
   await api("/api/panel/shop", { method: "PUT", body: values(form) });
+  $("#panel-title").textContent = values(form).name;
 }, "Dükkân bilgisi kaydedildi.");
 
 onSubmit("#add-service", async (form) => {
@@ -258,7 +262,7 @@ onSubmit("#add-barber", async (form) => {
   await api("/api/panel/barbers", { method: "POST", body: values(form) });
   form.reset();
   await reloadBarbers();
-}, "Usta eklendi.");
+}, "Berber eklendi.");
 
 onSubmit("#hours", async () => {
   const days = [...document.querySelectorAll("#hour-rows fieldset")].map((row) => {
@@ -274,9 +278,11 @@ onSubmit("#password", async (form) => {
   form.reset();
 }, "Parola değiştirildi.");
 
+$("#show-setup").addEventListener("click", () => { say(""); show("setup"); });
+$("#show-login").addEventListener("click", () => { say(""); show("login"); });
+
 run(async () => {
   const state = await api("/api/panel/state");
-  if (state.setup_needed) show("setup");
-  else if (state.logged_in) await openApp();
+  if (state.logged_in) await openApp();
   else show("login");
 });

@@ -23,6 +23,11 @@ def client_ip_header() -> str:
     return os.environ.get("CLIENT_IP_HEADER", "x-real-ip")
 
 
+def demo() -> bool:
+    # Gösterim sitesi: açılışta örnek dükkânlar yüklenir.
+    return os.environ.get("DEMO", "0") == "1"
+
+
 def now() -> datetime:
     """Dükkânın saat dilimindeki şu an (saat dilimi bilgisi olmadan)."""
     zone = ZoneInfo(os.environ.get("SHOP_TZ", "Asia/Nicosia"))

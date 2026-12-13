@@ -11,7 +11,7 @@ Telefon (HTML + JS)  --HTTP/JSON-->  FastAPI (Python)  --SQL-->  SQLite (tek dos
 Tarayıcı hiçbir kuralın sahibi değildir. JavaScript yalnızca gösterir ve sorar; "bu saat boş mu", "bu kişi yönetici mi" kararlarını her zaman sunucu verir. Çünkü tarayıcıdaki kodu herkes değiştirebilir.
 
 ### Bir randevunun yolculuğu
-1. `musteri.js` → `GET /api/shop`: dükkân, hizmetler, ustalar, günler.
+1. `musteri.js` → `GET /api/shops`: dükkân listesi. Dükkân seçilince `GET /api/shops/{id}`: hizmetler, berberler, günler.
 2. Gün seçilince `GET /api/slots`: sunucu boş saatleri **hesaplar** (tabloda "boş saat" diye bir şey saklanmaz).
 3. "Randevuyu al" → `POST /api/appointments`.
 4. `schemas.Booking` verinin şeklini kontrol eder (yanlışsa 422).
@@ -27,23 +27,27 @@ Tarayıcı hiçbir kuralın sahibi değildir. JavaScript yalnızca gösterir ve 
 | 3 | `app/schemas.py` | Gelen verinin kuralları (Pydantic) |
 | 4 | `app/public.py` | Müşteri API'si |
 | 5 | `app/security.py` | Parola özeti, oturum, hız sınırı |
-| 6 | `app/panel.py` | Kurulum, giriş, yönetim API'si |
+| 6 | `app/panel.py` | Dükkân açma, giriş, yönetim API'si |
+| 6b | `app/shops.py` | Yeni dükkân oluşturma ve örnek dükkânlar |
 | 7 | `app/main.py` | Parçaları birleştirir, güvenlik başlıkları |
 | 8 | `app/stats.py` | Ciro ve kesim istatistiği (saf Python) |
 | - | `app/config.py` | Ortam değişkenleri ve sabitler |
-| - | `app/setup_code.py`, `app/reset_password.py` | İlk kurulum kodu, parola sıfırlama |
+| - | `app/setup_code.py`, `app/reset_password.py` | Dükkân açma kodu, parola sıfırlama |
 | - | `app/static/` | Arayüz: her sayfanın bir `.html` ve bir `.js` dosyası, ortak `ortak.js` ve `style.css` |
 | - | `tests/` | Otomatik testler ve tarayıcı kontrolü |
 
 ## 3. Tablolar
 
-- `appointments`: asıl tablo. `barbers` ve `services` tablolarına yabancı anahtarla bağlı.
+- `shops`: dükkânlar. `barbers`, `services`, `hours`, `admins`, `sessions` satırlarının her biri `shop_id` ile bir dükkâna bağlı.
+- `appointments`: asıl tablo. Dükkânını berberinden bilir. `barbers` ve `services` tablolarına yabancı anahtarla bağlı.
 - `barbers`, `services`: silinmez, `active = 0` yapılır. Eski randevular onlara bağlı olduğu için.
 - `appointments.service_name` ve `price`: kopya saklanır. Fiyat değişince geçmiş randevunun fiyatı değişmemeli.
 - Saatler "gece yarısından beri dakika" (09:30 = 570). Toplama ve karşılaştırma kolaylaşır.
-- `admin`, `sessions`, `attempts`, `shop`, `hours`: adları görevlerini söylüyor.
+- `admins`, `sessions`, `attempts`, `hours`: adları görevlerini söylüyor.
 
 ## 4. Kararlar ve nedenleri
+
+**Dükkânları birbirinden ayırma.** Tek veritabanında birden çok dükkân var (multi-tenant). Kural: yönetim tarafında dükkân numarası **istekten asla alınmaz**, oturumdan bulunur (`require_admin` → `shop_id`). Ve her sorgu `WHERE shop_id = ?` taşır. Numara istekten alınsaydı, biri sayıyı değiştirip başka dükkânın müşteri telefonlarını okuyabilirdi (buna IDOR denir). `tests/test_api.py` bunu dener.
 
 **Çakışma kontrolü.** İki aralık `[a,b)` ve `[c,d)`, ancak `a < d` ve `c < b` ise çakışır. `slots.py` içinde bu tek satır var.
 
@@ -65,11 +69,13 @@ Tarayıcı hiçbir kuralın sahibi değildir. JavaScript yalnızca gösterir ve 
 
 **Hız sınırı.** Giriş: aynı adresten 15 dakikada 5 deneme (doğru giriş sayacı sıfırlar), toplamda 50. Randevu: aynı adresten saatte 8, bir telefonla en fazla 2 açık randevu. Bedeli: biri bilerek 50 yanlış deneme yaptırırsa dükkân sahibi de 15 dakika bekler.
 
-**Kurulum kodu.** Canlıya ilk çıktığında yönetici yoktur. Kod olmasa adresi ilk bulan dükkânı sahiplenirdi.
+**Dükkân açma kodu.** Kod olmasa adresi bulan herkes listeye dükkân ekleyebilirdi. Kod her açılışta yeniden üretilip sunucu kayıtlarına yazılır; yalnızca siteyi işleten görür.
+
+**Örnek veri.** `DEMO=1` ve veritabanı boşsa hayali dükkânlar yüklenir. Yönetici hesabı oluşturulmaz, böylece kodda parola olmaz. Sayfada bunların örnek olduğu yazar.
 
 **Randevu anahtarı adresin `#` sonrasında.** Tarayıcı bu kısmı sunucuya göndermez, böylece sunucu kayıtlarına düşmez.
 
-**SQLite.** Tek dükkân için yeterli, kurulumu yok. Birden çok sunucu gerekirse PostgreSQL'e geçilir.
+**SQLite.** Bu ölçek için yeterli, kurulumu yok. Birden çok sunucu gerekirse PostgreSQL'e geçilir.
 
 **Framework'süz JavaScript.** Ekran az; React öğrenmeden önce tarayıcının kendisini anlamak için.
 
@@ -77,11 +83,11 @@ Tarayıcı hiçbir kuralın sahibi değildir. JavaScript yalnızca gösterir ve 
 
 - **Render:** GitHub'daki kodu alır, `requirements.txt` ile paketleri kurar, başlatma komutunu çalıştırır.
 - **Kalıcı disk yok:** Ücretsiz planda site uykuya geçince veya yeniden başlayınca veritabanı silinir. Gösterim için kabul edildi; gerçek dükkânda kalıcı bir veritabanı şart.
-- **Ortam değişkenleri:** `TRUST_PROXY`, `CLIENT_IP_HEADER`, `SHOP_TZ`. Aynı kod bilgisayarında ve sunucuda farklı ayarla çalışsın diye koda yazılmadı.
+- **Ortam değişkenleri:** `TRUST_PROXY`, `CLIENT_IP_HEADER`, `SHOP_TZ`, `DEMO`. Aynı kod bilgisayarında ve sunucuda farklı ayarla çalışsın diye koda yazılmadı.
 - **`TRUST_PROXY=1`:** Sunucuda istekler önce sağlayıcının vekil sunucusuna gelir. Gerçek ziyaretçi adresi bir başlıkta taşınır (Render'da `CF-Connecting-IP`); hız sınırı onu kullanır. Yanlış başlığa güvenilirse biri sahte adres yazıp sınırı atlatabilir.
 - **`$PORT`:** Hangi kapıdan dinleneceğini Render söyler.
 - **Sağlık kontrolü `/saglik`:** Yeni sürüm cevap vermezse yayına alınmaz.
-- **Otomatik yükleme kapalı:** Depo adresiyle bağlandı. `git push` yaptıktan sonra Render'da elle güncellemen gerekir.
+- **Otomatik yükleme:** `main` dalına `git push` yapınca Render yeni sürümü kendisi kurar.
 
 ## 5. Kendini sına
 
@@ -97,6 +103,6 @@ Cevaplayamadığın soru, o dosyaya dönmen gereken yer.
 ## 6. Kendin ekle (kolaydan zora)
 
 1. Randevu süresi adımını 15'ten 10 dakikaya çevir, hangi testler etkileniyor bak.
-2. Panelde günün toplam kazancını göster (yalnızca "geldi" olanlar).
+2. Dükkân listesine semte göre arama kutusu ekle.
 3. Öğle arası ekle: `hours` tablosuna iki sütun, `free_starts`'a bir dolu aralık, bir test.
-4. Ustaya izin günü ekle: yeni tablo, yeni panel adresi, test.
+4. Berbere izin günü ekle: yeni tablo, yeni panel adresi, test.

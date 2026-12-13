@@ -63,25 +63,30 @@ def clear_limit(conn: sqlite3.Connection, key: str) -> None:
     conn.execute("DELETE FROM attempts WHERE key = ?", (key,))
 
 
-def create_session(conn: sqlite3.Connection) -> str:
+def create_session(conn: sqlite3.Connection, shop_id: int) -> str:
     token = secrets.token_urlsafe(32)
     expires = (config.now() + timedelta(days=config.SESSION_DAYS)).isoformat()
     conn.execute("DELETE FROM sessions WHERE expires_at < ?", (config.now().isoformat(),))
-    conn.execute("INSERT INTO sessions (token_hash, expires_at) VALUES (?, ?)", (token_hash(token), expires))
+    conn.execute("INSERT INTO sessions (token_hash, shop_id, expires_at) VALUES (?, ?, ?)",
+                 (token_hash(token), shop_id, expires))
     return token
 
 
-def is_logged_in(conn: sqlite3.Connection, request: Request) -> bool:
+def session_shop(conn: sqlite3.Connection, request: Request) -> int | None:
+    """Oturum geçerliyse ait olduğu dükkânın numarasını döndürür."""
     token = request.cookies.get(COOKIE)
     if not token:
-        return False
+        return None
     row = conn.execute(
-        "SELECT 1 FROM sessions WHERE token_hash = ? AND expires_at > ?",
+        "SELECT shop_id FROM sessions WHERE token_hash = ? AND expires_at > ?",
         (token_hash(token), config.now().isoformat()),
     ).fetchone()
-    return row is not None
+    return row["shop_id"] if row else None
 
 
-def require_admin(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> None:
-    if not is_logged_in(conn, request):
+def require_admin(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> int:
+    # Dükkân numarası her zaman oturumdan gelir, istekten asla: başka dükkânın verisine erişilemez.
+    shop_id = session_shop(conn, request)
+    if shop_id is None:
         raise HTTPException(401, "Lütfen giriş yapın.")
+    return shop_id

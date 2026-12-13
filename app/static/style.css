@@ -1,62 +1,99 @@
-:root{--bg:#f7f4ee;--card:#fff;--ink:#1f2421;--muted:#5d655f;--line:#ddd6c9;--main:#1f5c46;--main-ink:#fff;--soft:#e6efe9;--danger:#a3342b}
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(/static/fonts/barlow-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(/static/fonts/barlow-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(/static/fonts/barlow-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(/static/fonts/barlow-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Barlow Tabela";font-weight:700;font-display:swap;src:url(/static/fonts/barlow-semi-condensed-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Barlow Tabela";font-weight:700;font-display:swap;src:url(/static/fonts/barlow-semi-condensed-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+:root{--bg:#f4f5f7;--card:#fff;--ink:#14213a;--muted:#566079;--line:#d8dce4;--blue:#1d4a8f;--red:#b4232f;--soft:#e8eef8}
 *{box-sizing:border-box}
 html{font-size:17px}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+body{margin:0;font-family:"Barlow",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
-header{background:var(--main);color:var(--main-ink);padding:1.1rem 1rem;text-align:center}
-header h1{margin:0;font-size:1.35rem}
-header a{color:inherit}
-header p{margin:.25rem 0 0}
-main{max-width:36rem;margin:0 auto;padding:1rem}
-footer{text-align:center;padding:1.5rem 1rem 2.5rem}
-a{color:var(--main)}
-footer a{display:inline-block;padding:.6rem;color:var(--muted)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem;margin-bottom:1rem}
-h2{font-size:1.1rem;margin:0 0 .75rem}
-h3{font-size:1rem;margin:1rem 0 .5rem}
+h1,h2,h3,.sign{font-family:"Barlow Tabela","Barlow",sans-serif;font-weight:700;line-height:1.15}
+
+/* Başlık: lacivert tabela, altında berber direği şeridi */
+header{background:var(--ink);color:#fff;padding:1.4rem 1rem 1.2rem;position:relative;margin-bottom:8px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:repeating-linear-gradient(-45deg,var(--red) 0 12px,#fff 12px 20px,var(--blue) 20px 32px,#fff 32px 40px)}
+.wrap{max-width:34rem;margin:0 auto}
+header h1{margin:0;font-size:2rem}
+header p{margin:.2rem 0 0;color:#c5cde0}
+header a{color:#fff}
+
+main{max-width:36rem;margin:0 auto;padding:1.25rem 1rem 0}
+footer{max-width:36rem;margin:0 auto;padding:1rem 1rem 2.5rem}
+a{color:var(--blue);text-underline-offset:3px}
+footer a{display:inline-block;padding:.6rem 0;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1.1rem;margin-bottom:.9rem}
+.notice{border-left:4px solid var(--red);padding:.1rem 0 .1rem .75rem;margin:0 0 1rem;color:var(--muted);font-size:.93rem}
+h2{font-size:1.4rem;margin:0 0 .8rem}
+h3{font-size:1.15rem;margin:1rem 0 .5rem}
 label{display:block;font-weight:600;margin:.75rem 0 .25rem}
-input{width:100%;min-height:3rem;font:inherit;padding:.5rem .75rem;border:1px solid #b9b1a2;border-radius:10px;background:#fff;color:inherit}
-input[type=checkbox]{width:1.5rem;height:1.5rem;min-height:0;accent-color:var(--main)}
-button,.button{display:inline-block;min-height:3rem;font:inherit;font-weight:600;padding:.6rem 1rem;border-radius:10px;border:1px solid var(--main);background:#fff;color:var(--main);cursor:pointer;text-decoration:none;text-align:center}
-button.primary,.button.primary{background:var(--main);color:var(--main-ink)}
-button.danger{border-color:var(--danger);color:var(--danger)}
-button:disabled{opacity:.45;cursor:default}
-button[aria-pressed=true]{background:var(--main);color:var(--main-ink)}
-:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
+input{width:100%;min-height:3rem;font:inherit;padding:.5rem .75rem;border:1px solid #9aa3b5;border-radius:4px;background:#fff;color:inherit}
+input[type=checkbox]{width:1.5rem;height:1.5rem;min-height:0;accent-color:var(--blue)}
+
+button,.button{display:inline-block;min-height:3rem;font:inherit;font-weight:600;padding:.6rem 1rem;border-radius:4px;border:1px solid #9aa3b5;background:#fff;color:var(--ink);cursor:pointer;text-decoration:none;text-align:center}
+button:hover:not(:disabled),.button:hover{border-color:var(--ink)}
+button.primary,.button.primary{background:var(--red);border-color:var(--red);color:#fff;font-size:1.05rem}
+button.danger{border-color:var(--red);color:var(--red)}
+button.link{border:0;background:none;color:var(--blue);text-decoration:underline;text-underline-offset:3px;min-height:2.75rem;padding:.25rem .25rem}
+button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+:focus-visible{outline:3px solid #e8a100;outline-offset:2px}
 .wide{width:100%;margin-top:1rem}
 .list{display:grid;gap:.5rem}
-.choice{display:flex;justify-content:space-between;gap:.75rem;align-items:center;text-align:left;width:100%}
-.choice small{font-weight:400;white-space:nowrap}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.2rem,1fr));gap:.5rem}
+
+/* Dükkân ve hizmet satırları: tabeladaki fiyat listesi gibi */
+.rows{margin:0 -1.1rem -1.1rem}
+.rows button{display:flex;justify-content:space-between;align-items:center;gap:.75rem;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:.85rem 1.1rem;font-weight:400}
+.rows button:hover:not(:disabled){background:var(--soft)}
+.rows button[aria-pressed=true]{background:var(--soft);color:var(--ink);box-shadow:inset 5px 0 0 var(--red)}
+.rows b{display:block;font-weight:600}
+.rows .shop b{font-family:"Barlow Tabela","Barlow",sans-serif;font-size:1.3rem;font-weight:700;line-height:1.2}
+.rows small{display:block;color:var(--muted);font-size:.9rem}
+.rows .end{white-space:nowrap;text-align:right}
+.rows .price{font-family:"Barlow Tabela","Barlow",sans-serif;font-size:1.25rem;font-weight:700}
+
+/* Seçilen dükkân */
+.chosen{display:flex;justify-content:space-between;align-items:center;gap:.75rem}
+.chosen h2{margin:0}
+.chosen p{margin:0;color:var(--muted)}
+.chosen p a{display:inline-block;white-space:nowrap}
+
+/* Berberler: baş harfli yuvarlak */
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.5rem}
+.people button{display:flex;flex-direction:column;align-items:center;gap:.4rem;padding:.8rem .4rem;min-width:0}
+.people i{display:grid;place-items:center;width:3.2rem;height:3.2rem;border-radius:50%;background:var(--soft);color:var(--blue);font:700 1.5rem "Barlow Tabela","Barlow",sans-serif}
+.people button[aria-pressed=true] i{background:var(--red);color:#fff}
+.people span{overflow-wrap:anywhere}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.5rem,1fr));gap:.5rem}
 .grid button{padding:.4rem}
-.days{display:flex;gap:.5rem;overflow-x:auto;padding-bottom:.5rem;margin-bottom:.75rem}
+.days{display:flex;gap:.5rem;overflow-x:auto;padding:3px 3px .5rem;margin-bottom:.75rem}
 .days button{flex:0 0 5rem;padding:.35rem;line-height:1.25}
 .row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
-.row>*{flex:1 1 6rem}
+.row>*{flex:1 1 6rem;min-width:0}
 .muted{color:var(--muted)}
-.error{color:var(--danger);font-weight:600}
-.ok{color:var(--main);font-weight:600}
-.big{font-size:1.25rem;font-weight:700}
+.error{color:var(--red);font-weight:600}
+.ok{color:var(--blue);font-weight:600}
+.big{font-size:1.25rem;font-weight:600}
 .item{border-top:1px solid var(--line);padding:.85rem 0}
 .item:first-child{border-top:0}
 .item p{margin:.15rem 0}
-.tag{display:inline-block;background:var(--soft);border-radius:99px;padding:.1rem .6rem;font-size:.85rem;font-weight:600}
-.tabs{display:flex;gap:.5rem;margin-bottom:1rem}
-.tabs button{flex:1}
-.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-@media (min-width:32rem){.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.calendar strong{font-size:.85rem}
+.tag{display:inline-block;background:var(--soft);border-radius:3px;padding:.1rem .5rem;font-size:.85rem;font-weight:600}
 .check{display:flex;align-items:center;gap:.6rem;margin:0;min-height:3rem}
 fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:.85rem 0;min-width:0}
 legend{float:left;width:100%;padding:0}
 legend+*{clear:both}
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-bottom:1rem}
+@media (min-width:32rem){.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .tabs button{padding:.6rem .4rem;min-width:0}
-.row>*{min-width:0}
 .calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.2rem;text-align:center}
-.calendar button{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.1rem 0;min-width:0;min-height:3.2rem;border-color:var(--line);color:var(--ink);font-weight:400}
-.calendar button b{color:var(--main);font-size:1.05rem;line-height:1.2}
-.calendar button.today{border:2px solid var(--main);background:var(--soft)}
-.revenue{font-size:2rem;color:var(--main);margin:.2rem 0}
+.calendar strong{font-size:.85rem}
+.calendar button{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.1rem 0;min-width:0;min-height:3.2rem;border-color:var(--line);font-weight:400}
+.calendar button b{color:var(--red);font-size:1.05rem;line-height:1.2}
+.calendar button.today{border:2px solid var(--ink);background:var(--soft)}
+.revenue{font:700 2.4rem "Barlow Tabela","Barlow",sans-serif;margin:.2rem 0}
 .stats{width:100%;border-collapse:collapse}
 .stats td{border-top:1px solid var(--line);padding:.5rem 0}
 .stats td+td{text-align:right;white-space:nowrap;padding-left:.75rem}
