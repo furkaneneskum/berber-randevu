@@ -4,6 +4,8 @@ Berber ve kuaför dükkânları için randevu sitesi. Müşteri dükkânı ve be
 
 Yazılım mühendisliği öğrencisi olarak backend konularını (veritabanı, API tasarımı, kimlik doğrulama) çalışmak için geliştirdim.
 
+**Canlı demo:** https://berber-randevu-nav6.onrender.com (dükkânlar örnektir; gerçek ad ve numara yazmayın. Site uyku modundaysa ilk açılış yaklaşık bir dakika sürebilir.)
+
 ## Ekran görüntüleri
 
 | Dükkân seçimi | Randevu alma | Onay | Randevum |
