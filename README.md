@@ -4,8 +4,6 @@ Küçük bir berber veya kuaför dükkânı için randevu sistemi. Müşteri tel
 
 Yazılım mühendisliği öğrencisi olarak backend konularını (veritabanı, API tasarımı, kimlik doğrulama) çalışmak için geliştirdim.
 
-**Canlı adres:** https://berber-randevu-production-0fd2cfc5.up.railway.app
-
 ## Ekran görüntüleri
 
 | Randevu alma | Onay | Randevum |
