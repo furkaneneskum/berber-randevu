@@ -23,10 +23,15 @@ header a{color:#fff}
 main{max-width:36rem;margin:0 auto;padding:1.25rem 1rem 0}
 footer{max-width:36rem;margin:0 auto;padding:1rem 1rem 2.5rem}
 a{color:var(--blue);text-underline-offset:3px}
-footer a{display:inline-block;padding:.6rem 0;color:var(--muted)}
+footer{text-align:center}
+footer p{margin:.25rem 0 .4rem;color:var(--muted)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1.1rem;margin-bottom:.9rem}
 .notice{border-left:4px solid var(--red);padding:.1rem 0 .1rem .75rem;margin:0 0 1rem;color:var(--muted);font-size:.93rem}
 h2{font-size:1.4rem;margin:0 0 .8rem}
+/* Kart başlığı: listedeki isimlerle karışmasın diye ortalı ve ayrı bir bant */
+.card>h2:first-child{margin:-1.1rem -1.1rem 1rem;padding:.75rem 1.1rem;text-align:center;background:#e9ecf2;border-bottom:1px solid var(--line);border-radius:5px 5px 0 0}
+.card>h2:first-child+.rows{margin-top:-1rem}
+.rows>button:first-child{border-top:0}
 h3{font-size:1.15rem;margin:1rem 0 .5rem}
 label{display:block;font-weight:600;margin:.75rem 0 .25rem}
 input{width:100%;min-height:3rem;font:inherit;padding:.5rem .75rem;border:1px solid #9aa3b5;border-radius:4px;background:#fff;color:inherit}
@@ -36,11 +41,15 @@ button,.button{display:inline-block;min-height:3rem;font:inherit;font-weight:600
 button:hover:not(:disabled),.button:hover{border-color:var(--ink)}
 button.primary,.button.primary{background:var(--red);border-color:var(--red);color:#fff;font-size:1.05rem}
 button.danger{border-color:var(--red);color:var(--red)}
-button.link{border:0;background:none;color:var(--blue);text-decoration:underline;text-underline-offset:3px;min-height:2.75rem;padding:.25rem .25rem}
 button:disabled{opacity:.4;cursor:default}
 button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 :focus-visible{outline:3px solid #e8a100;outline-offset:2px}
 .wide{width:100%;margin-top:1rem}
+/* Başka sayfaya ya da adıma götüren düğmeler: düz yazı gibi görünmesin */
+button.nav,.button.nav{border:2px solid var(--ink);color:var(--ink);line-height:1.7}
+button.nav:hover,.button.nav:hover{background:var(--soft)}
+.mine{margin:0 0 .9rem}
+.mine .wide{margin-top:0}
 .list{display:grid;gap:.5rem}
 
 /* Dükkân ve hizmet satırları: tabeladaki fiyat listesi gibi */

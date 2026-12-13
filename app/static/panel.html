@@ -17,7 +17,7 @@
       <label for="l-user">Kullanıcı adı</label><input id="l-user" name="username" required autocomplete="username">
       <label for="l-pass">Parola</label><input id="l-pass" name="password" type="password" required autocomplete="current-password">
       <button class="primary wide">Giriş yap</button>
-      <p><button type="button" class="link" id="show-setup">Yeni dükkân ekle</button></p>
+      <p><button type="button" class="nav wide" id="show-setup">Yeni dükkân ekle</button></p>
     </form>
 
     <form id="setup" class="card" hidden>
@@ -30,7 +30,7 @@
       <label for="s-user">Kullanıcı adı</label><input id="s-user" name="username" required minlength="3" maxlength="40" autocomplete="username">
       <label for="s-pass">Parola (en az 10 karakter)</label><input id="s-pass" name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password">
       <button class="primary wide">Dükkânı aç</button>
-      <p><button type="button" class="link" id="show-login">Girişe dön</button></p>
+      <p><button type="button" class="nav wide" id="show-login">Girişe dön</button></p>
     </form>
 
     <div id="app" hidden>
@@ -110,7 +110,7 @@
       </section>
     </div>
   </main>
-  <footer><a href="/">Müşteri sayfası</a></footer>
+  <footer><a class="button nav wide" href="/">Müşteri sayfası</a></footer>
   <script type="module" src="/static/panel.js"></script>
 </body>
 </html>

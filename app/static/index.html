@@ -12,14 +12,14 @@
   <main>
     <p id="demo" class="notice" hidden>Gösterim sitesi: dükkânlar örnektir, randevular gerçek değildir. Gerçek adınızı ve numaranızı yazmayın.</p>
     <p id="status" class="card" role="status">Yükleniyor…</p>
-    <p id="mine" class="card" hidden><a id="mine-link" href="/randevu">Aldığınız randevuyu görün</a></p>
+    <p id="mine" class="mine" hidden><a id="mine-link" class="button nav wide" href="/randevu">Aldığınız randevuyu görün</a></p>
 
     <div id="flow" hidden>
       <section class="card" id="shop-step"><h2>Dükkân seçin</h2><div id="shops" class="rows"></div></section>
 
       <section class="card chosen" id="chosen" hidden>
         <div><h2 id="shop-name"></h2><p id="shop-info"></p></div>
-        <button type="button" class="link" id="change-shop">Değiştir</button>
+        <button type="button" class="nav" id="change-shop">Değiştir</button>
       </section>
 
       <section class="card" id="barber-step" hidden><h2>Berber seçin</h2><div id="barbers" class="people"></div></section>
@@ -55,7 +55,7 @@
       <p id="copy-note" class="muted" role="status"></p>
     </section>
   </main>
-  <footer><a href="/panel">Dükkân girişi</a></footer>
+  <footer><p>Dükkân sahibi misiniz?</p><a class="button nav wide" href="/panel">Dükkân girişi</a></footer>
   <script type="module" src="/static/musteri.js"></script>
 </body>
 </html>
