@@ -75,13 +75,13 @@ Tarayıcı hiçbir kuralın sahibi değildir. JavaScript yalnızca gösterir ve 
 
 ## Canlıya alma nasıl yapıldı
 
-- **Railway:** GitHub'daki kodu alır, `requirements.txt` ile paketleri kurar, başlatma komutunu çalıştırır.
-- **Disk (volume) `/data`:** Sunucu her yüklemede sıfırdan kurulur. Veritabanı diskte durmasaydı randevular silinirdi.
-- **Ortam değişkenleri:** `DB_PATH`, `TRUST_PROXY`, `SHOP_TZ`. Aynı kod bilgisayarında ve sunucuda farklı ayarla çalışsın diye koda yazılmadı.
-- **`TRUST_PROXY=1`:** Sunucuda istekler önce Railway'in vekil sunucusuna gelir. Gerçek ziyaretçi adresi `X-Real-IP` başlığındadır; hız sınırı onu kullanır.
-- **`$PORT`:** Hangi kapıdan dinleneceğini Railway söyler.
+- **Render:** GitHub'daki kodu alır, `requirements.txt` ile paketleri kurar, başlatma komutunu çalıştırır.
+- **Kalıcı disk yok:** Ücretsiz planda site uykuya geçince veya yeniden başlayınca veritabanı silinir. Gösterim için kabul edildi; gerçek dükkânda kalıcı bir veritabanı şart.
+- **Ortam değişkenleri:** `TRUST_PROXY`, `CLIENT_IP_HEADER`, `SHOP_TZ`. Aynı kod bilgisayarında ve sunucuda farklı ayarla çalışsın diye koda yazılmadı.
+- **`TRUST_PROXY=1`:** Sunucuda istekler önce sağlayıcının vekil sunucusuna gelir. Gerçek ziyaretçi adresi bir başlıkta taşınır (Render'da `CF-Connecting-IP`); hız sınırı onu kullanır. Yanlış başlığa güvenilirse biri sahte adres yazıp sınırı atlatabilir.
+- **`$PORT`:** Hangi kapıdan dinleneceğini Render söyler.
 - **Sağlık kontrolü `/saglik`:** Yeni sürüm cevap vermezse yayına alınmaz.
-- **Otomatik yükleme kapalı:** Depo adresiyle bağlandı. `git push` yaptıktan sonra Railway'de elle güncellemen gerekir.
+- **Otomatik yükleme kapalı:** Depo adresiyle bağlandı. `git push` yaptıktan sonra Render'da elle güncellemen gerekir.
 
 ## 5. Kendini sına
 

@@ -14,8 +14,13 @@ def cookie_secure() -> bool:
 
 
 def trust_proxy() -> bool:
-    # Uygulama bir vekil sunucunun (Railway gibi) arkasındaysa 1 yapılır.
+    # Uygulama bir vekil sunucunun (Render gibi) arkasındaysa 1 yapılır.
     return os.environ.get("TRUST_PROXY", "0") == "1"
+
+
+def client_ip_header() -> str:
+    # Vekil sunucunun gerçek ziyaretçi adresini yazdığı başlık. Sağlayıcıya göre değişir.
+    return os.environ.get("CLIENT_IP_HEADER", "x-real-ip")
 
 
 def now() -> datetime:

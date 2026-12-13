@@ -55,13 +55,14 @@ pytest
 
 Tarayıcıda uçtan uca kontrol için `tests/browser_check.py` dosyasının başındaki adımlara bakın.
 
-## Canlıya alma (Railway)
+## Canlıya alma (Render, ücretsiz plan)
 
-1. Bu depodan yeni bir servis oluşturun. Ayarlarda başlatma komutu `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, sağlık kontrolü yolu `/saglik` olsun.
-2. Servise `/data` yoluna bağlı bir disk (volume) ekleyin. Disk olmazsa randevular her yeni yüklemede silinir.
-3. Değişkenler: `DB_PATH=/data/randevu.db`, `TRUST_PROXY=1`, `SHOP_TZ=Asia/Nicosia`
-4. Ağ ayarlarından bir Railway adresi üretin.
-5. `/panel` adresini açın, kurulum kodunu servis kayıtlarından (logs) alın. Uygulama her yeniden başladığında kod değişir; en son satırdaki geçerlidir.
+1. Bu depodan yeni bir Web Service oluşturun. Plan olarak **Free** seçin.
+2. Derleme komutu `pip install -r requirements.txt`, başlatma komutu `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, sağlık kontrolü yolu `/saglik`.
+3. Değişkenler: `TRUST_PROXY=1`, `CLIENT_IP_HEADER=cf-connecting-ip`, `SHOP_TZ=Asia/Nicosia`
+4. `/panel` adresini açın, kurulum kodunu servis kayıtlarından (logs) alın. En son satırdaki kod geçerlidir.
+
+**Dikkat:** Ücretsiz planda kalıcı disk yoktur. Site uykuya geçince, yeniden başlayınca veya güncellenince veritabanı silinir ve kurulum baştan yapılır. Bu haliyle yalnızca gösterim içindir; gerçek bir dükkân için kalıcı bir veritabanı gerekir.
 
 ## Bilinen sınırlar
 

@@ -39,7 +39,7 @@ def token_hash(token: str) -> str:
 
 def client_ip(request: Request) -> str:
     if config.trust_proxy():
-        real = request.headers.get("x-real-ip")
+        real = request.headers.get(config.client_ip_header())
         if real:
             return real
     return request.client.host if request.client else "bilinmiyor"

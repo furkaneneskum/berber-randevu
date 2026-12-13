@@ -251,6 +251,18 @@ def test_vekil_sunucu_arkasinda_gercek_adres_kullanilir(admin, creds, monkeypatc
     assert admin.post("/api/panel/login", json=creds, headers={"X-Real-IP": "203.0.113.2"}).status_code == 200
 
 
+def test_render_basligi_ayarlaninca_sahte_x_real_ip_ise_yaramaz(admin, creds, monkeypatch):
+    monkeypatch.setenv("TRUST_PROXY", "1")
+    monkeypatch.setenv("CLIENT_IP_HEADER", "cf-connecting-ip")
+    wrong = creds | {"password": "yanlis-parola-1"}
+    for i in range(5):
+        admin.post("/api/panel/login", json=wrong,
+                   headers={"CF-Connecting-IP": "203.0.113.1", "X-Real-IP": f"198.51.100.{i}"})
+    blocked = admin.post("/api/panel/login", json=wrong,
+                         headers={"CF-Connecting-IP": "203.0.113.1", "X-Real-IP": "198.51.100.99"})
+    assert blocked.status_code == 429
+
+
 # ---------- ciro, istatistik, takvim ----------
 def mark(client, appointment_id, status):
     return client.post(f"/api/panel/appointments/{appointment_id}/status", json={"status": status})
