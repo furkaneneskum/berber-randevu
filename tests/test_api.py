@@ -370,3 +370,9 @@ def test_ornek_veri_yalnizca_demo_modunda_ve_yoneticisiz(env, monkeypatch):
             body = c.get("/api/shops").json()
     assert body["demo"] and len(body["shops"]) == 3 and all(s["barbers"] >= 2 for s in body["shops"])
     assert connect().execute("SELECT COUNT(*) FROM admins").fetchone()[0] == 0
+
+
+def test_sayfalar_her_acilista_tazelik_sorar(client):
+    for path in ("/", "/panel", "/static/style.css"):
+        assert client.get(path).headers["cache-control"] == "no-cache"
+    assert client.get("/api/shops").headers["cache-control"] == "no-store"

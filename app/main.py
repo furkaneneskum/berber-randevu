@@ -42,8 +42,9 @@ async def protect(request: Request, call_next):
     else:
         response = await call_next(request)
     response.headers.update(SECURITY_HEADERS)
-    if request.url.path.startswith("/api"):
-        response.headers["Cache-Control"] = "no-store"
+    # API cevabı hiç saklanmaz. Sayfa dosyaları saklanabilir ama her açılışta güncel mi diye sorulur;
+    # yoksa güncelleme sonrası tarayıcı eski HTML'i yeni stille karıştırabilir.
+    response.headers["Cache-Control"] = "no-store" if request.url.path.startswith("/api") else "no-cache"
     return response
 
 
